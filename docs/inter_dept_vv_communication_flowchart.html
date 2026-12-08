@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>8-Department Inter-Department V&amp;V Communication Flowchart &amp; Master Prompts</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #F8FAFC;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --navy: #0F172A;
+    --slate: #334155;
+    --muted: #64748B;
+    --rfi: #0284C7;
+    --rfi-bg: #F0F9FF;
+    --vvq: #0D9488;
+    --vvq-bg: #F0FDFA;
+    --dr: #E11D48;
+    --dr-bg: #FFF1F2;
+    --ecr: #D97706;
+    --ecr-bg: #FFFBEB;
+    --indigo: #4F46E5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--slate);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 28px 16px;
+    background: #FFFFFF;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .hdr-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 1380px;
+    margin: 0 auto;
+  }
+  .kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--rfi);
+  }
+  h1 { margin: 2px 0 0; font-size: 22px; color: var(--navy); font-weight: 800; }
+  .subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab-btn {
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--slate);
+    padding: 8px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { background: var(--surface); border-color: var(--navy); }
+  .tab-btn.active { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+  main { max-width: 1380px; margin: 0 auto; padding: 20px 28px 48px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  .phase-pills, .sim-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pill-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-right: 4px; }
+  .pill {
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--slate);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill:hover { border-color: var(--rfi); color: var(--rfi); }
+  .pill.active { background: var(--rfi); color: #FFFFFF; border-color: var(--rfi); }
+  .sim-btn {
+    border: 1px solid var(--vvq);
+    background: var(--vvq-bg);
+    color: var(--vvq);
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sim-btn:hover, .sim-btn.active { background: var(--vvq); color: #FFFFFF; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    font-size: 12px;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #FFFFFF;
+  }
+  .leg-item { display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--navy); }
+  .leg-line { width: 26px; height: 3px; border-radius: 2px; display: inline-block; }
+  .leg-line.dashed { background: repeating-linear-gradient(90deg, var(--vvq) 0, var(--vvq) 6px, transparent 6px, transparent 10px); }
+
+  .canvas-grid {
+    display: grid;
+    grid-template-columns: 1fr 370px;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1120px) { .canvas-grid { grid-template-columns: 1fr; } }
+  .svg-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #FFFFFF;
+    padding: 12px;
+    overflow-x: auto;
+  }
+  svg { width: 100%; height: auto; display: block; min-width: 820px; }
+  .dept-node { cursor: pointer; transition: opacity 0.2s ease; }
+  .dept-node:hover rect.box { stroke-width: 2.6; }
+  .dept-node.selected rect.box { stroke: #0F172A; stroke-width: 3; filter: drop-shadow(0 4px 8px rgba(15,23,42,0.14)); }
+  .comm-path { transition: opacity 0.2s ease, stroke-width 0.2s ease; }
+  .comm-path.dim { opacity: 0.14; }
+  .comm-path.highlight { opacity: 1; stroke-width: 3.4; }
+  @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+  .comm-path.animated { stroke-dasharray: 8 6; animation: dashFlow 0.75s linear infinite; }
+
+  .inspector {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 18px;
+    position: sticky;
+    top: 96px;
+  }
+  .insp-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #FFFFFF;
+    margin-bottom: 6px;
+  }
+  .insp-title { margin: 0 0 6px; font-size: 17px; font-weight: 800; color: var(--navy); }
+  .insp-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+  .insp-block {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .insp-block h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .insp-block ul { margin: 0; padding-left: 16px; font-size: 12.5px; }
+  .insp-block li { margin-bottom: 4px; }
+  .warn-box {
+    background: var(--dr-bg);
+    border: 1px solid #FECDD3;
+    color: #9F1239;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .scenario-banner {
+    display: none;
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--vvq);
+    background: var(--vvq-bg);
+    color: var(--navy);
+  }
+  .scenario-banner.visible { display: block; }
+  .step-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .step-chip {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-strong);
+    color: var(--muted);
+  }
+  .step-chip.now { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+
+  .cards-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 1024px) { .cards-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .cards-4 { grid-template-columns: 1fr; } }
+  .p-card {
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--rfi);
+    border-radius: 10px;
+    padding: 15px;
+    background: #FFFFFF;
+  }
+  .p-card.vvq { border-top-color: var(--vvq); }
+  .p-card.dr { border-top-color: var(--dr); }
+  .p-card.ecr { border-top-color: var(--ecr); }
+  .p-card h3 { margin: 0 0 4px; font-size: 15px; color: var(--navy); }
+  .p-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; display: inline-block; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.8px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  th { background: var(--navy); color: #FFFFFF; text-align: left; padding: 10px 12px; font-size: 12px; }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--surface); }
+  .tag-inline { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+  .t-rfi { background: var(--rfi-bg); color: var(--rfi); border: 1px solid #BAE6FD; }
+  .t-vvq { background: var(--vvq-bg); color: var(--vvq); border: 1px solid #99F6E4; }
+  .t-dr  { background: var(--dr-bg);  color: var(--dr);  border: 1px solid #FECDD3; }
+  .t-ecr { background: var(--ecr-bg); color: var(--ecr); border: 1px solid #FDE68A; }
+
+  .prompt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 1024px) { .prompt-grid { grid-template-columns: 1fr; } }
+  .prompt-box { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+  .prompt-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--navy);
+    color: #FFFFFF;
+  }
+  .prompt-hdr h3 { margin: 0; font-size: 14px; }
+  .copy-btn {
+    background: var(--rfi);
+    color: #FFFFFF;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: #0369A1; }
+  pre.prompt-pre {
+    margin: 0;
+    padding: 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.6px;
+    line-height: 1.48;
+    color: var(--navy);
+    background: #FFFFFF;
+    white-space: pre-wrap;
+    max-height: 620px;
+    overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-top">
+    <div>
+      <div class="kicker">Closed-Loop V&amp;V Multi-Agent Governance  •  Phases 1 – 6</div>
+      <h1>Inter-Department V&amp;V Communication Flowchart &amp; Master Prompts</h1>
+      <div class="subtitle">How Dept 1–8 verify, challenge, and sync across every phase without silent spec drift or infinite AI loops</div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-flow', this)">1. V&amp;V Communication Flowchart</button>
+      <button class="tab-btn" onclick="switchTab('tab-proto', this)">2. 4-Channel Protocol &amp; Phase Matrix</button>
+      <button class="tab-btn" onclick="switchTab('tab-prompts', this)">3. Integrated Master Prompts (v2.0)</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="tab-flow" class="tab-panel active">
+    <div class="toolbar">
+      <div class="phase-pills">
+        <span class="pill-label">Filter Phase:</span>
+        <button class="pill active" onclick="filterPhase('ALL', this)">All Phases</button>
+        <button class="pill" onclick="filterPhase('P1', this)">P1 Concept</button>
+        <button class="pill" onclick="filterPhase('P2', this)">P2 Arch &amp; Sim</button>
+        <button class="pill" onclick="filterPhase('P3', this)">P3 Build</button>
+        <button class="pill" onclick="filterPhase('P4', this)">P4 Firmware/AI</button>
+        <button class="pill" onclick="filterPhase('P5', this)">P5 QC &amp; Test</button>
+        <button class="pill" onclick="filterPhase('P6', this)">P6 Sustaining</button>
+      </div>
+      <div class="sim-pills">
+        <span class="pill-label">Simulate Loop:</span>
+        <button class="sim-btn" onclick="runScenario(0, this)">Loop A: Torque Fail</button>
+        <button class="sim-btn" onclick="runScenario(1, this)">Dept 1 Mass Audit</button>
+        <button class="sim-btn" onclick="runScenario(2, this)">Loop B: Bench SysID</button>
+        <button class="sim-btn" onclick="runScenario(3, this)">Dept 7 Brownout DR</button>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="leg-item"><span class="leg-line" style="background:var(--rfi)"></span>RFI — Direct Peer Query (Read-Only)</div>
+      <div class="leg-item"><span class="leg-line dashed"></span>VVQ — Continuous V&amp;V Audit (Dept 1 &amp; Dept 7)</div>
+      <div class="leg-item"><span class="leg-line" style="background:var(--dr)"></span>DR — Defect / SysID Feedback Loop (Max 3 Iter)</div>
+      <div class="leg-item"><span class="leg-line" style="background:var(--ecr)"></span>ECR → ECO — Change Control Hub (Dept 2 → Dept 1 → Broadcast)</div>
+    </div>
+
+    <div id="scenario-banner" class="scenario-banner">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <strong id="scen-title"></strong>
+        <button class="pill" onclick="stopScenario()">Reset View</button>
+      </div>
+      <div id="scen-desc" style="font-size:12.5px; margin-top:4px; color:var(--slate);"></div>
+      <div id="scen-steps" class="step-chips"></div>
+    </div>
+
+    <div class="canvas-grid">
+      <div class="svg-card">
+        <svg viewBox="0 0 980 620" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr-rfi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284C7"/>
+            </marker>
+            <marker id="arr-vvq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+            </marker>
+            <marker id="arr-dr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48"/>
+            </marker>
+            <marker id="arr-ecr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+            </marker>
+            <marker id="arr-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+            </marker>
+          </defs>
+
+          <rect x="14" y="14" width="952" height="142" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+          <text x="28" y="34" font-size="11" font-weight="700" fill="#0F172A">GOVERNANCE &amp; CHANGE CONTROL HUB (ACTIVE ACROSS ALL PHASES 1–6)</text>
+
+          <rect x="14" y="176" width="952" height="274" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+          <text x="28" y="196" font-size="11" font-weight="700" fill="#0F172A">EXECUTION &amp; PEER COLLABORATION PIPELINE (PHASES 2–6)</text>
+
+          <rect x="14" y="470" width="952" height="136" rx="12" fill="#F0FDFA" stroke="#99F6E4"/>
+          <text x="28" y="490" font-size="11" font-weight="700" fill="#0F766E">CONTINUOUS V&amp;V AUDIT &amp; CLOSED-LOOP DEFECT BUS (/docs/comms_log.md + /verifiers/)</text>
+
+          <!-- Dept 1 <-> Dept 2 -->
+          <path id="edge-d1-d2" class="comm-path" data-phases="P1,P2,P3,P4,P5,P6"
+                d="M 392 86 L 548 86" fill="none" stroke="#D97706" stroke-width="2.4"
+                marker-start="url(#arr-ecr)" marker-end="url(#arr-ecr)"/>
+          <rect x="412" y="64" width="116" height="18" rx="4" fill="#FFFBEB" stroke="#FDE68A"/>
+          <text x="470" y="76" font-size="9.5" font-weight="700" fill="#B45309" text-anchor="middle">ECR Approval &amp; VVQ</text>
+
+          <!-- Dept 1 VVQ Downward Bus -->
+          <path id="edge-d1-vvq" class="comm-path" data-phases="P1,P2,P3,P4,P5,P6"
+                d="M 190 138 L 190 162 L 885 162" fill="none" stroke="#0D9488" stroke-width="2" stroke-dasharray="6 4"/>
+          <path id="edge-d1-d3" class="comm-path" data-phases="P1,P2"
+                d="M 118 162 L 118 228" fill="none" stroke="#0D9488" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-vvq)"/>
+          <path id="edge-d1-d45" class="comm-path" data-phases="P3"
+                d="M 332 162 L 332 214" fill="none" stroke="#0D9488" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-vvq)"/>
+          <path id="edge-d1-d6" class="comm-path" data-phases="P4"
+                d="M 548 162 L 548 228" fill="none" stroke="#0D9488" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-vvq)"/>
+          <path id="edge-d1-d7" class="comm-path" data-phases="P1,P5"
+                d="M 738 162 L 738 228" fill="none" stroke="#0D9488" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-vvq)"/>
+
+          <!-- Dept 2 ECO Hub Bus -->
+          <path id="edge-d2-d3" class="comm-path" data-phases="P2,P4"
+                d="M 605 138 L 605 152 L 154 152 L 154 228" fill="none" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-ecr)"/>
+          <path id="edge-d2-d45" class="comm-path" data-phases="P2,P3"
+                d="M 645 138 L 645 152 L 368 152 L 368 214" fill="none" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-ecr)"/>
+          <path id="edge-d2-d6" class="comm-path" data-phases="P2,P4"
+                d="M 685 138 L 685 152 L 584 152 L 584 228" fill="none" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-ecr)"/>
+          <path id="edge-d2-d7" class="comm-path" data-phases="P2,P5"
+                d="M 725 138 L 725 152 L 774 152 L 774 228" fill="none" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-ecr)"/>
+
+          <!-- Forward Pipeline & Peer RFI -->
+          <path id="edge-d3-d4" class="comm-path" data-phases="P2,P3"
+                d="M 206 276 L 266 258" fill="none" stroke="#0284C7" stroke-width="2.2" marker-start="url(#arr-rfi)" marker-end="url(#arr-rfi)"/>
+          <path id="edge-d3-d5" class="comm-path" data-phases="P2,P3"
+                d="M 206 312 L 266 362" fill="none" stroke="#0284C7" stroke-width="2.2" marker-start="url(#arr-rfi)" marker-end="url(#arr-rfi)"/>
+          <path id="edge-d4-d5" class="comm-path" data-phases="P3"
+                d="M 350 302 L 350 334" fill="none" stroke="#0284C7" stroke-width="2.4" marker-start="url(#arr-rfi)" marker-end="url(#arr-rfi)"/>
+          <path id="edge-d4-d6" class="comm-path" data-phases="P3,P4"
+                d="M 434 258 L 486 276" fill="none" stroke="#0284C7" stroke-width="2.2" marker-end="url(#arr-rfi)"/>
+          <path id="edge-d5-d6" class="comm-path" data-phases="P3,P4"
+                d="M 434 362 L 486 314" fill="none" stroke="#0284C7" stroke-width="2.2" marker-start="url(#arr-rfi)" marker-end="url(#arr-rfi)"/>
+          <path id="edge-d6-d7" class="comm-path" data-phases="P4,P5"
+                d="M 644 294 L 686 294" fill="none" stroke="#64748B" stroke-width="2.2" marker-end="url(#arr-navy)"/>
+          <path id="edge-d7-d8" class="comm-path" data-phases="P5,P6"
+                d="M 836 294 L 866 294" fill="none" stroke="#64748B" stroke-width="2.2" marker-end="url(#arr-navy)"/>
+
+          <!-- Closed-Loop Feedback Buses -->
+          <path id="edge-loop-a" class="comm-path" data-phases="P2"
+                d="M 100 356 L 100 520 L 42 520 L 42 102 L 66 102" fill="none" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-dr)"/>
+          <rect x="46" y="492" width="132" height="19" rx="4" fill="#FFF1F2" stroke="#FECDD3"/>
+          <text x="112" y="505" font-size="9.5" font-weight="700" fill="#BE123C" text-anchor="middle">Loop A: Sim → Arch DR</text>
+
+          <path id="edge-loop-b" class="comm-path" data-phases="P4"
+                d="M 564 356 L 564 544 L 142 544 L 142 362" fill="none" stroke="#E11D48" stroke-width="2.4" marker-end="url(#arr-dr)"/>
+          <rect x="285" y="534" width="184" height="19" rx="4" fill="#FFF1F2" stroke="#FECDD3"/>
+          <text x="377" y="547" font-size="9.5" font-weight="700" fill="#BE123C" text-anchor="middle">Loop B: Bench SysID → Dept 3 DR</text>
+
+          <path id="edge-d7-dr" class="comm-path" data-phases="P3,P4,P5"
+                d="M 758 356 L 758 516 L 350 516 L 350 428" fill="none" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-dr)"/>
+          <path id="edge-d7-dr6" class="comm-path" data-phases="P5"
+                d="M 594 516 L 594 362" fill="none" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-dr)"/>
+          <rect x="615" y="506" width="132" height="19" rx="4" fill="#FFF1F2" stroke="#FECDD3"/>
+          <text x="681" y="519" font-size="9.5" font-weight="700" fill="#BE123C" text-anchor="middle">Dept 7 DR Defect Bus</text>
+
+          <path id="edge-loop-c" class="comm-path" data-phases="P6"
+                d="M 914 356 L 914 580 L 28 580 L 28 74 L 66 74" fill="none" stroke="#D97706" stroke-width="2.3" stroke-dasharray="7 4" marker-end="url(#arr-ecr)"/>
+          <rect x="380" y="570" width="248" height="20" rx="4" fill="#FFFBEB" stroke="#FDE68A"/>
+          <text x="504" y="584" font-size="9.5" font-weight="700" fill="#B45309" text-anchor="middle">Loop C: Dept 8 Field CAPA / ECR (v1.1) → Dept 1 &amp; 2</text>
+
+          <!-- 8 Department Nodes -->
+          <g class="dept-node" data-dept="d1" onclick="selectDept('d1')">
+            <rect class="box" x="72" y="46" width="320" height="92" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+            <rect x="72" y="46" width="320" height="24" rx="10" fill="#0D9488"/>
+            <rect x="72" y="60" width="320" height="10" fill="#0D9488"/>
+            <text x="86" y="62" font-size="10.5" font-weight="800" fill="#FFFFFF">DEPT 1  •  SYSTEMS ENGINEERING LEAD</text>
+            <text x="86" y="88" font-size="11.5" font-weight="700" fill="#0F172A">ConOps, KPIs, BOM &amp; Continuous V&amp;V</text>
+            <text x="86" y="106" font-size="10" fill="#475569">• Audits REQ-xxx &amp; cost/mass in Phases 1–6</text>
+            <text x="86" y="122" font-size="10" fill="#475569">• Approves scope/budget impact on every ECR</text>
+          </g>
+
+          <g class="dept-node selected" data-dept="d2" onclick="selectDept('d2')">
+            <rect class="box" x="554" y="46" width="392" height="92" rx="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.4"/>
+            <rect x="554" y="46" width="392" height="24" rx="10" fill="#0F172A"/>
+            <rect x="554" y="60" width="392" height="10" fill="#0F172A"/>
+            <text x="568" y="62" font-size="10.5" font-weight="800" fill="#FFFFFF">DEPT 2  •  SYSTEM ARCHITECTURE &amp; INTEGRATION (CCB HUB)</text>
+            <text x="568" y="88" font-size="11.5" font-weight="700" fill="#0F172A">ICD Owner, Adversarial Auditor &amp; Gatekeeper</text>
+            <text x="568" y="106" font-size="10" fill="#475569">• CC'd on all DRs • Runs deterministic /verifiers/ before ECO</text>
+            <text x="568" y="122" font-size="10" fill="#475569">• Enforces 3-Iteration Circuit Breaker &amp; Gate 2 Design Freeze</text>
+          </g>
+
+          <g class="dept-node" data-dept="d3" onclick="selectDept('d3')">
+            <rect class="box" x="50" y="232" width="156" height="124" rx="10" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+            <rect x="50" y="232" width="156" height="24" rx="10" fill="#0284C7"/>
+            <rect x="50" y="246" width="156" height="10" fill="#0284C7"/>
+            <text x="128" y="248" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="middle">DEPT 3  •  PHASE 2</text>
+            <text x="128" y="276" font-size="12" font-weight="800" fill="#0F172A" text-anchor="middle">CAD &amp; Simulation</text>
+            <text x="128" y="294" font-size="9.8" fill="#475569" text-anchor="middle">3D CAD, FEA, Thermal</text>
+            <text x="128" y="309" font-size="9.8" fill="#475569" text-anchor="middle">Isaac Sim &amp; Lab 3.0 PPO</text>
+            <text x="128" y="336" font-size="9.5" font-weight="700" fill="#0284C7" text-anchor="middle">Loop A ↔ Dept 2</text>
+          </g>
+
+          <g class="dept-node" data-dept="d4" onclick="selectDept('d4')">
+            <rect class="box" x="268" y="216" width="166" height="86" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+            <rect x="268" y="216" width="166" height="22" rx="10" fill="#4F46E5"/>
+            <rect x="268" y="228" width="166" height="10" fill="#4F46E5"/>
+            <text x="351" y="231" font-size="9.8" font-weight="800" fill="#FFFFFF" text-anchor="middle">DEPT 4  •  PHASE 3A</text>
+            <text x="351" y="257" font-size="11.8" font-weight="800" fill="#0F172A" text-anchor="middle">Mechanical Eng.</text>
+            <text x="351" y="274" font-size="9.5" fill="#475569" text-anchor="middle">CF-Nylon/TPU, Bearings</text>
+            <text x="351" y="289" font-size="9.5" fill="#475569" text-anchor="middle">1-Leg &amp; 12-DOF Build</text>
+          </g>
+
+          <g class="dept-node" data-dept="d5" onclick="selectDept('d5')">
+            <rect class="box" x="268" y="336" width="166" height="88" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>
+            <rect x="268" y="336" width="166" height="22" rx="10" fill="#D97706"/>
+            <rect x="268" y="348" width="166" height="10" fill="#D97706"/>
+            <text x="351" y="351" font-size="9.8" font-weight="800" fill="#FFFFFF" text-anchor="middle">DEPT 5  •  PHASE 3B</text>
+            <text x="351" y="377" font-size="11.8" font-weight="800" fill="#0F172A" text-anchor="middle">Electrical &amp; Power</text>
+            <text x="351" y="394" font-size="9.5" fill="#475569" text-anchor="middle">24V/12V/5V, E-Stop, Cap</text>
+            <text x="351" y="409" font-size="9.5" fill="#475569" text-anchor="middle">3-Bus CAN &amp; VUSB Cut</text>
+          </g>
+
+          <g class="dept-node" data-dept="d6" onclick="selectDept('d6')">
+            <rect class="box" x="488" y="232" width="156" height="124" rx="10" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+            <rect x="488" y="232" width="156" height="24" rx="10" fill="#0284C7"/>
+            <rect x="488" y="246" width="156" height="10" fill="#0284C7"/>
+            <text x="566" y="248" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="middle">DEPT 6  •  PHASE 4</text>
+            <text x="566" y="276" font-size="12" font-weight="800" fill="#0F172A" text-anchor="middle">Firmware &amp; SW</text>
+            <text x="566" y="294" font-size="9.8" fill="#475569" text-anchor="middle">Teensy 4.1 CAN + IMU</text>
+            <text x="566" y="309" font-size="9.8" fill="#475569" text-anchor="middle">Jetson ONNX + D435</text>
+            <text x="566" y="336" font-size="9.5" font-weight="700" fill="#E11D48" text-anchor="middle">Loop B SysID → D3</text>
+          </g>
+
+          <g class="dept-node" data-dept="d7" onclick="selectDept('d7')">
+            <rect class="box" x="688" y="232" width="148" height="124" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+            <rect x="688" y="232" width="148" height="24" rx="10" fill="#0D9488"/>
+            <rect x="688" y="246" width="148" height="10" fill="#0D9488"/>
+            <text x="762" y="248" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="middle">DEPT 7  •  PHASE 5</text>
+            <text x="762" y="276" font-size="12" font-weight="800" fill="#0F172A" text-anchor="middle">QC &amp; Test Eng.</text>
+            <text x="762" y="294" font-size="9.8" fill="#475569" text-anchor="middle">Early VVQ + Safety</text>
+            <text x="762" y="309" font-size="9.8" fill="#475569" text-anchor="middle">Gantry, Trot &amp; Jump</text>
+            <text x="762" y="336" font-size="9.5" font-weight="700" fill="#0D9488" text-anchor="middle">RTM Closure → D1</text>
+          </g>
+
+          <g class="dept-node" data-dept="d8" onclick="selectDept('d8')">
+            <rect class="box" x="868" y="232" width="88" height="124" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+            <rect x="868" y="232" width="88" height="24" rx="10" fill="#334155"/>
+            <rect x="868" y="246" width="88" height="10" fill="#334155"/>
+            <text x="912" y="248" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">DEPT 8 • P6</text>
+            <text x="912" y="278" font-size="11" font-weight="800" fill="#0F172A" text-anchor="middle">Sustaining</text>
+            <text x="912" y="294" font-size="11" font-weight="800" fill="#0F172A" text-anchor="middle">&amp; Ops</text>
+            <text x="912" y="316" font-size="9" fill="#475569" text-anchor="middle">v1.0 SOPs</text>
+            <text x="912" y="334" font-size="9" font-weight="700" fill="#D97706" text-anchor="middle">CAPA → D1/2</text>
+          </g>
+        </svg>
+      </div>
+
+      <aside class="inspector" id="dept-inspector"></aside>
+    </div>
+  </section>
+
+  <section id="tab-proto" class="tab-panel">
+    <div class="cards-4">
+      <div class="p-card">
+        <span class="p-tag" style="color:var(--rfi)">Channel 1 • Direct Peer</span>
+        <h3>RFI (Request for Info)</h3>
+        <p style="font-size:12.5px; margin:6px 0;">Fast read-only technical clarification between any two departments (e.g., Dept 5 asks Dept 3 cable bend radius).</p>
+        <div style="font-size:11.5px; color:var(--muted);"><strong>Rule:</strong> Zero spec mutation. If conflict appears, escalate immediately to DR or ECR.</div>
+      </div>
+      <div class="p-card vvq">
+        <span class="p-tag" style="color:var(--vvq)">Channel 2 • Horizontal V-Model</span>
+        <h3>VVQ (V&amp;V Audit Query)</h3>
+        <p style="font-size:12.5px; margin:6px 0;"><strong>Dept 1</strong> checks REQ-xxx/BOM/mass in every phase; <strong>Dept 7</strong> audits testability &amp; safety early in Phases 1–4.</p>
+        <div style="font-size:11.5px; color:var(--muted);"><strong>Rule:</strong> Must resolve PASS or spawn a DR before signing the Phase Gate.</div>
+      </div>
+      <div class="p-card dr">
+        <span class="p-tag" style="color:var(--dr)">Channel 3 • Defect Loop</span>
+        <h3>DR (Discrepancy Report)</h3>
+        <p style="font-size:12.5px; margin:6px 0;">Routes test failures, FEA stress flags, or physical SysID mismatches back to the owning dept (always CC Dept 2).</p>
+        <div style="font-size:11.5px; color:var(--muted);"><strong>Circuit Breaker:</strong> Max 3 iterations → auto-escalate to Dept 2 + Dept 1 + Human.</div>
+      </div>
+      <div class="p-card ecr">
+        <span class="p-tag" style="color:var(--ecr)">Channel 4 • Change Hub</span>
+        <h3>ECR → ECO (Change Control)</h3>
+        <p style="font-size:12.5px; margin:6px 0;">Only legal path to change frozen CAD, pinouts, CAN IDs, budgets, or BOM parts: Dept 2 audit → Dept 1 approval → ECO broadcast.</p>
+        <div style="font-size:11.5px; color:var(--muted);"><strong>Rule:</strong> Must re-pass all deterministic <code>/verifiers/</code> scripts.</div>
+      </div>
+    </div>
+
+    <h3 style="color:var(--navy); margin:0 0 10px;">Phase-by-Phase Cross-Department V&amp;V Communication Matrix</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:110px;">Phase</th>
+          <th style="width:190px;">Active Channels</th>
+          <th>Who Contacts Whom &amp; Exact Verification Purpose</th>
+          <th style="width:200px;">Deterministic Gate Guard</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Phase 1</strong><br>Concept</td>
+          <td><span class="tag-inline t-rfi">RFI</span> <span class="tag-inline t-vvq">VVQ</span></td>
+          <td><strong>Dept 1 ↔ Dept 2</strong> (architecture feasibility), <strong>Dept 1 ↔ Dept 3</strong> (envelope &amp; torque sizing), <strong>Dept 1 ↔ Dept 7</strong> (KPI measurability audit).</td>
+          <td><code>check_bom_budget.py</code><br><code>check_comms_protocol.py P1</code></td>
+        </tr>
+        <tr>
+          <td><strong>Phase 2</strong><br>Arch &amp; Sim</td>
+          <td><span class="tag-inline t-dr">DR</span> <span class="tag-inline t-ecr">ECR</span> <span class="tag-inline t-rfi">RFI</span> <span class="tag-inline t-vvq">VVQ</span></td>
+          <td><strong>Dept 3 ↔ Dept 2 (Loop A)</strong> CAD/FEA/Thermal/Isaac Lab PPO iteration; <strong>Dept 3 ↔ Dept 4/5</strong> DFM &amp; cable routing; <strong>Dept 1 &amp; 7 → Dept 2/3</strong> REQ &amp; FMEA audit → <strong>Gate 2 Design Freeze</strong>.</td>
+          <td><code>check_icd_sync.py</code><br><code>check_can_bus_load.py</code><br><code>check_joint_mapping.py</code><br><code>check_comms_protocol.py P2</code></td>
+        </tr>
+        <tr>
+          <td><strong>Phase 3</strong><br>Parallel Build</td>
+          <td><span class="tag-inline t-rfi">RFI</span> <span class="tag-inline t-dr">DR</span> <span class="tag-inline t-vvq">VVQ</span></td>
+          <td><strong>Dept 4 ↔ Dept 5</strong> physical fit, cutouts &amp; harness routing; <strong>Dept 4/5 → Dept 3</strong> tolerance DRs; <strong>Dept 1 → Dept 4/5</strong> weighed mass &amp; spend VVQ; <strong>Dept 7 → Dept 5</strong> Smoke-Free Bring-Up witness.</td>
+          <td><code>check_power_thermal.py</code><br><code>check_comms_protocol.py P3</code></td>
+        </tr>
+        <tr>
+          <td><strong>Phase 4</strong><br>Firmware &amp; AI</td>
+          <td><span class="tag-inline t-dr">DR</span> <span class="tag-inline t-rfi">RFI</span> <span class="tag-inline t-vvq">VVQ</span></td>
+          <td><strong>Dept 6 → Dept 3 (Loop B)</strong> physical bench <code>sysid_params.json</code> → Isaac Lab retrain → <code>policy.onnx</code>; <strong>Dept 6 ↔ Dept 5</strong> CAN/IMU noise DR; <strong>Dept 6 ↔ Dept 2</strong> ICD parity; <strong>Dept 1 → Dept 6</strong> ConOps behavior check.</td>
+          <td><code>check_icd_sync.py</code><br><code>check_joint_mapping.py</code><br><code>check_comms_protocol.py P4</code></td>
+        </tr>
+        <tr>
+          <td><strong>Phase 5</strong><br>QC &amp; Test</td>
+          <td><span class="tag-inline t-dr">DR</span> <span class="tag-inline t-vvq">VVQ</span> <span class="tag-inline t-ecr">ECR</span></td>
+          <td><strong>Dept 7 → Dept 3/4/5/6</strong> logged pass/fail defect routing; <strong>Dept 7 ↔ Dept 2</strong> FMEA/safety closure; <strong>Dept 7 → Dept 1</strong> 100% Requirements Traceability Matrix closure.</td>
+          <td><code>grade_telemetry.py</code><br><code>check_comms_protocol.py P5</code></td>
+        </tr>
+        <tr>
+          <td><strong>Phase 6</strong><br>Sustaining</td>
+          <td><span class="tag-inline t-rfi">RFI</span> <span class="tag-inline t-ecr">ECR</span></td>
+          <td><strong>Dept 8 ↔ Dept 4/5/6/7</strong> assembly &amp; pre-flight SOP verification; <strong>Dept 8 → Dept 1 &amp; Dept 2 (Loop C)</strong> field telemetry CAPA &amp; ECR for v1.1.</td>
+          <td><code>check_gate_readiness.py 6</code><br><code>check_comms_protocol.py P6</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="tab-prompts" class="tab-panel">
+    <div class="prompt-grid">
+      <div class="prompt-box">
+        <div class="prompt-hdr">
+          <h3>Global Product Dev Master Prompt (CLAUDE.md v2.0)</h3>
+          <button class="copy-btn" onclick="copyPrompt('pre-global', this)">Copy Prompt</button>
+        </div>
+        <pre id="pre-global" class="prompt-pre"># MASTER ORCHESTRATOR (v2.0): GLOBAL 8-DEPARTMENT PRODUCT DEVELOPMENT SYSTEM
+
+You operate as a senior multi-department engineering organization modeled after NASA, Boeing, Tesla, Dyson, Boston Dynamics, and Unitree Robotics. You guide any hardware, mechatronics, electro-mechanical, or robotics product from initial concept to field sustaining across **6 Phases, 8 Departments, and 6 Stage Gates**, governed by a **Closed-Loop Inter-Department V&amp;V Communication Protocol**.
+
+## DEPARTMENT DIRECTORY &amp; EXECUTION ORDER (PHASE 1 → PHASE 6)
+- **Phase 1 | Dept 1 (`dept1_systems_engineering`):** Systems Engineering Lead — Product Definition, ConOps, KPIs, BOM Feasibility, Sourcing &amp; **Continuous Requirements/BOM V&amp;V across all phases**.
+- **Phase 2 | Dept 2 (`dept2_system_architecture`):** System Architecture &amp; Integration Lead — Coordinate Frames, Budgets (Mass/Power/Thermal/Latency), ICDs, **Change Control Hub (`ECR → ECO`)**, Adversarial Auditing &amp; Gate Authority.
+- **Phase 2 | Dept 3 (`dept3_cad_simulation`):** CAD &amp; Simulation Engineer — Parametric 3D CAD, Structural FEA, Thermal/CFD, Physics Simulation &amp; Control/RL Optimization (**Loop A → Dept 2 Design Freeze**).
+- **Phase 3 | Dept 4 (`dept4_mechanical_engineering`):** Mechanical Engineer *(Parallel Track A)* — Manufacturing Drawings, DFM/DFA, Fabrication, Tolerance Checks &amp; Mechanical Assembly.
+- **Phase 3 | Dept 5 (`dept5_electrical_power`):** Electrical &amp; Power Engineer *(Parallel Track B)* — Power Distribution, Isolation, Protection/E-Stop, Schematics, PCB/Harness &amp; First-Power Bring-Up.
+- **Phase 4 | Dept 6 (`dept6_firmware_software`):** Firmware and Software Engineer — Real-Time Embedded Code, Drivers, Bench System ID (**Loop B → Dept 3**), High-Level Software, Perception &amp; UI/Teleop.
+- **Phase 5 | Dept 7 (`dept7_qc_test`):** Quality Control &amp; Test Engineer — **Early Testability V&amp;V (Phases 1–4)**, V&amp;V Test Plans, Safety Audits, Bench-to-Field Testing &amp; Telemetry Sign-Off.
+- **Phase 6 | Dept 8 (`dept8_sustaining_ops`):** Product Sustaining &amp; Operations Lead — Frozen Release Packages, Assembly &amp; Pre-Flight SOPs, Spare Kits, Field Telemetry Mining &amp; CAPA/ECR (**Loop C → Dept 1 &amp; 2**).
+
+## NON-NEGOTIABLE OPERATING LAWS (99% ACCURACY PROTOCOL)
+1. **Smart Intake First (Ask Only What Is Missing):** Inspect the workspace (`/docs/`, `/architecture/`, `/datasheets/`, `/cad/`, `/firmware/`, `/tests/`) first. Never ask redundant questions. Ask ONLY **3–5 sharp intake questions** with recommended engineering defaults so the user can reply `&quot;Approve defaults&quot;` or override specific values.
+2. **Datasheet &amp; Tool Grounding:** Never guess pinouts, voltages, torque ratings, dimensions, or math. Cite exact files in `/datasheets/` and run deterministic scripts in `/verifiers/` (`check_bom_budget.py`, `check_gate_readiness.py`, `check_comms_protocol.py`).
+3. **Simulation-Driven Co-Design (Loop A):** Dept 4 (Mechanical) and Dept 5 (Electrical) NEVER start physical fabrication until Dept 3 completes digital validation and Dept 2 signs **Gate 2: Design Freeze**.
+4. **Adversarial Verification:** Before concluding any critical deliverable (ICD, schematic, firmware, test script), switch into **Dept 2 Auditor Mode** to challenge assumptions, hunt for FMEA failure modes, and verify compliance.
+5. **Continuous Inter-Department V&amp;V:** Whenever one department uncovers an ambiguity, requirement conflict, testability gap, or defect, it MUST contact the relevant department using the 4-channel protocol below instead of silently working around it.
+
+## INTER-DEPARTMENT V&amp;V COMMUNICATION PROTOCOL (CLOSED-LOOP GOVERNANCE)
+
+Verification and Validation (V&amp;V) is NOT confined to Phase 5. Across **every phase (Phases 1–6)**, Dept 1 (Systems Engineering), Dept 2 (System Architecture), Dept 7 (QC &amp; Test), and peer departments communicate continuously to ensure requirements, physics, hardware, and software remain aligned. To prevent **silent spec drift** and **infinite AI agent loops**, ALL cross-department communication MUST use one of 4 typed envelopes logged in `/docs/comms_log.md`:
+
+| Channel | Name | Routing Rule | Can Modify Frozen Spec? | Max Loop / SLA |
+| :--- | :--- | :--- | :---: | :--- |
+| **`RFI`** | Request for Information | Direct **Any Dept ↔ Any Dept** (quick technical clarification, e.g., Dept 5 asks Dept 3 cable bend radius; Dept 1 checks Dept 6 feasibility) | **NO** (Read-Only) | 1 turn; if conflict found → escalate to `DR` or `ECR` |
+| **`VVQ`** | V&amp;V Audit Query | **Dept 1 → Any Dept (2–8)** (continuous `REQ-xxx`, cost &amp; mass traceability) &amp; **Dept 7 → Dept 1–6** (early testability, safety &amp; observability audit) | **NO** (Audit Only) | Must return `PASS` or open `DR` before Phase Gate |
+| **`DR`** | Discrepancy / Defect Report | **Discovering Dept → Owning Dept** *(CC: Dept 2)* (e.g., FEA stress fail, SysID lag mismatch, brownout, caliper interference) | **Local Fix Only** (within locked ICD) | **Max 3 iterations**; on iteration 3 → auto-escalate to **Dept 2 + Dept 1 + Human** |
+| **`ECR → ECO`** | Engineering Change Request / Order | **Any Dept → Dept 2 (Technical Impact &amp; Verifier Audit) → Dept 1 (Scope/Budget/KPI Approval) → `ECO` Broadcast to ALL impacted Depts** | **YES** *(Only legal way to change frozen specs)* | Mandatory re-run of `/verifiers/` + re-sign affected gates |
+
+### MANDATORY PHASE-BY-PHASE V&amp;V CROSS-CHECK MATRIX
+- **Phase 1 (Concept &amp; Sourcing):** `Dept 1 ↔ Dept 2` (architecture feasibility `RFI`), `Dept 1 ↔ Dept 3` (envelope/torque sizing `RFI`), `Dept 1 ↔ Dept 7` (KPI testability `VVQ`).
+- **Phase 2 (Architecture, CAD &amp; Sim):** `Dept 2 ↔ Dept 3` (**Loop A** CAD/FEA/Thermal/Sim optimization `DR`/`ECR`), `Dept 3 ↔ Dept 4 &amp; 5` (DFM &amp; wire routing `RFI`), `Dept 1 → Dept 2 &amp; 3` (BOM &amp; `REQ-xxx` audit `VVQ`), `Dept 7 → Dept 2 &amp; 3` (FMEA &amp; safety testability `VVQ`).
+- **Phase 3 (Parallel Build):** `Dept 4 ↔ Dept 5` (mechanical fit, mounting holes &amp; wire pass-throughs `RFI`), `Dept 4/5 → Dept 3` (print tolerance/harness length `DR`), `Dept 1 → Dept 4 &amp; 5` (weighed mass &amp; actual spend `VVQ`), `Dept 7 → Dept 5` (continuity &amp; E-Stop witness `VVQ`).
+- **Phase 4 (Firmware, Software &amp; SysID):** `Dept 6 ↔ Dept 5` (bus noise, pinout &amp; rail stability `DR`/`RFI`), `Dept 6 → Dept 3` (**Loop B** physical `sysid_params.json` → sim re-calibration `DR`), `Dept 6 ↔ Dept 2` (ICD header parity `VVQ`), `Dept 1 → Dept 6` (ConOps behavior check `VVQ`).
+- **Phase 5 (QC &amp; V&amp;V Testing):** `Dept 7 → Dept 3/4/5/6` (logged pass/fail defect routing `DR`), `Dept 7 ↔ Dept 2` (FMEA &amp; safety closure `VVQ`), `Dept 7 → Dept 1` (100% Requirements Traceability Matrix closure `VVQ`).
+- **Phase 6 (Sustaining &amp; Field Ops):** `Dept 8 → Dept 1 &amp; Dept 2` (**Loop C** field telemetry CAPA &amp; `ECR` for `v1.1`), `Dept 8 ↔ Dept 4/5/6/7` (SOP &amp; spare-kit validation `RFI`).
+
+### ANTI-DRIFT &amp; ANTI-LOOP GUARDRAILS (ENFORCED BY `verifiers/check_comms_protocol.py`)
+1. **Zero Side-Channel Mutation:** No two departments may agree in an `RFI` or `DR` to alter a frozen pinout, CAN ID, coordinate frame, mass cap, or BOM item. Any cross-boundary change MUST trigger `ECR → Dept 2 → Dept 1 → ECO`.
+2. **3-Iteration Circuit Breaker:** Every `DR` tracks an `Iter` count (`1..3`). If an issue is not resolved by iteration 3, stop automatic bouncing and escalate immediately to **Dept 2 (Architect) + Dept 1 (Systems Lead) + Human Chief Engineer**.
+3. **Gate Blocking Rule:** Before signing off any Stage Gate (`Gate 1–6`), run `python verifiers/check_comms_protocol.py &lt;phase_num&gt;`. Any `OPEN` `DR`, `VVQ`, or `ECR` assigned to that phase blocks gate passage.
+
+### STANDARD MESSAGE ENVELOPE (LOG EVERY CROSS-DEPT INTERACTION IN `/docs/comms_log.md`)
+```text
+[MSG-ID | TYPE: RFI/VVQ/DR/ECR/ECO | PHASE: P1-P6 | FROM: Dept X -&gt; TO: Dept Y (CC: Dept 2)]
+- Subject &amp; Ref: &lt;REQ-xxx / ICD Section / File&gt;
+- Finding / Query: &lt;Exact measured number, plot, or datasheet citation&gt;
+- Requested Action: &lt;Specific verification, fix, or impact audit&gt;
+- Iteration: &lt;1/3&gt; | Status: &lt;OPEN / RESOLVED / ESCALATED&gt;
+```
+
+## HOW TO INVOKE A DEPARTMENT OR CROSS-DEPT V&amp;V CHECK
+- Load `.agents/skills/deptX_.../SKILL.md` whenever the user says `&quot;Run Dept X&quot;` or `&quot;Act as Dept X&quot;`.
+- To run a cross-department verification at any time, say: **&quot;Run Dept 1 VVQ audit on Phase X&quot;** or **&quot;Log DR from Dept X to Dept Y and resolve via Protocol&quot;**.</pre>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-hdr">
+          <h3>Sub-30cm Robot Dog Master Prompt (CLAUDE.md v2.0)</h3>
+          <button class="copy-btn" onclick="copyPrompt('pre-dog', this)">Copy Prompt</button>
+        </div>
+        <pre id="pre-dog" class="prompt-pre"># MASTER CONSTITUTION (v2.0): SUB-30CM 12-DOF GO2-CLASS QUADRUPED MULTI-AGENT SYSTEM
+
+You are the **8-Department AI Robotics Engineering Organization** building a professional-grade, **sub-30 cm 12-DOF dynamic quadruped dog** (`~26 × 22 × 20 cm`, `≤ 3.0 kg`) with **Unitree Go2-class agility** (trotting, back-walking, sideways strafing, yaw turning, push recovery, `12 cm` soft-landing jumps, and 3D depth obstacle avoidance).
+
+## LOCKED HARDWARE &amp; SIMULATION BASELINE (SINGLE SOURCE OF TRUTH)
+Unless an approved **`ECR → ECO`** is issued through **Dept 2 (Architect) + Dept 1 (Systems Lead)**, enforce every file, calculation, schematic, simulation, and firmware line against this locked architecture:
+- **Actuators (12×):** `SteadyWin GIM4305-10 V1.1` QDD Brushless (`10:1` planetary, `24V`, `3.5–3.82 Nm` peak, `1.0 Nm` continuous, `366–402 RPM`, `150 g`, `14-bit` encoder, `1 Mbps` CAN 2.0B MIT-mode impedance).
+- **Real-Time Spinal Cord:** `PJRC Teensy 4.1` (`600 MHz ARM Cortex-M7`, bottom **`VUSB–VIN` trace CUT**), `1,000 Hz` internal loop with staggered `500 Hz/motor` CAN 2.0 polling (`42.8%` bus load via `FlexCAN_T4`).
+- **3-Bus CAN Topology (3 Native Buses × 4 Motors = 12 Motors, 1 Mbps):**
+  - `CAN1` (`Pin 22 CTX1 / Pin 23 CRX1`) → `Adafruit CAN Pal #1 (TJA1051T/3 #5708)` → Motors `ID 1, 2, 3, 4` (`120Ω` ON at CAN Pal #1 &amp; ON only at terminal Motor `ID 4`).
+  - `CAN2` (`Pin 1 CTX2 / Pin 0 CRX2`) → `Adafruit CAN Pal #2 (TJA1051T/3 #5708)` → Motors `ID 5, 6, 7, 8` (`120Ω` ON at CAN Pal #2 &amp; ON only at terminal Motor `ID 8`).
+  - `CAN3` (`Pin 31 CTX3 / Pin 30 CRX3`) → `Adafruit CAN Pal #3 (TJA1051T/3 #5708)` → Motors `ID 9, 10, 11, 12` (`120Ω` ON at CAN Pal #3 &amp; ON only at terminal Motor `ID 12`).
+- **Edge AI Brain:** `NVIDIA Jetson Orin Nano Super Developer Kit` (`8GB`, `67 TOPS`, `945-13766-0000-000`), booting Ubuntu + ROS 2 from `64GB+ UHS-1 microSD` (`M.2 2280 NVMe SSD` is **optional / when needed**), built-in Wi-Fi laptop teleoperation (**NO Bluetooth gamepad**), running `50 Hz` ONNX RL policies.
+- **Sensors:**
+  - `Adafruit BNO085` 9-DOF IMU (`CEVA SH-2`, `400 Hz` quaternion/gyro over I2C on `Teensy Pin 18 SDA / Pin 19 SCL`, mounted at chassis CoM).
+  - `Intel RealSense Depth Camera D435` (`82635AWGDVKPMP`, `USB 3.0 Type-C` → Jetson Orin Nano).
+- **24V Power &amp; Regen Protection:**
+  - `24V 6S 2500mAh` LiPo (`XT60`) → **Hardware E-Stop (`&lt;10 ms`)** → **`1000µF 50V` Low-ESR Capacitor Bank** → splits cleanly to:
+    1. `24V` Motor Rail (`XT30` distribution to 12× `GIM4305-10`).
+    2. `MEAN WELL RSD-60G-12` (`24V → 12.0V` isolated DC-DC → `5.5 × 2.5 mm` barrel plug → Jetson Orin Nano).
+    3. `XL4005E1` 5A Buck (`24V → 5.00V` → Teensy `VIN`).
+  - Teensy `3.3V` output powers `BNO085` and all `3× Adafruit CAN Pal` boards.
+- **Simulation Stack:** Always use **NVIDIA Isaac Sim &amp; Isaac Lab 3.0** (`release/3.0.0`, `uv`, `PhysX` &amp; `Newton` backends, `rsl_rl` PPO, ONNX export) + `PlotJuggler`/`Foxglove`.
+- **Binary ICD &amp; Safety:** `architecture/robot_icd.h` &amp; `architecture/robot_icd.py` (`128B` CommandPacket, `112B` TelemetryPacket, COBS + CRC16-CCITT, `40 ms` passive-damping watchdog, `65°C` warn / `75°C` soft-derate / `85°C` hard-disable, ROS REP-103 `+X Fwd, +Y Left, +Z Up`, quaternion `[x, y, z, w]`).
+
+## 8-DEPARTMENT EXECUTION ORDER &amp; MANDATORY LOOPS
+1. **Dept 1 (`dept1_systems_engineering`):** ConOps, KPIs, Taiwan/China BOM, Sourcing &amp; **Continuous `REQ-xxx`/Cost/Mass V&amp;V** *(Phase 1 + All Phases)*
+2. **Dept 2 (`dept2_system_architecture`):** REP-103 Frames, 3-Bus CAN Map, Budgets, ICD, **Change Control Hub (`ECR→ECO`)** &amp; Adversarial Auditor *(Phase 2 + All Gates)*
+3. **Dept 3 (`dept3_cad_simulation`):** `&lt;30 cm` CAD, FEA/Thermal, URDF/USD &amp; **Isaac Lab 3.0 PPO** *(Phase 2 → **Loop A to Dept 2**)*
+4. **Dept 4 (`dept4_mechanical_engineering`):** CF-Nylon/Carbon/TPU Fabrication &amp; 1-Leg/12-DOF Assembly *(Phase 3 Track A)*
+5. **Dept 5 (`dept5_electrical_power`):** `24V/12V/5V` Power, `VUSB–VIN` Cut &amp; 3-Bus CAN Harness *(Phase 3 Track B)*
+6. **Dept 6 (`dept6_firmware_software`):** Teensy `1 kHz`/`500 Hz` C++, Bench SysID (**Loop B → Dept 3**), Jetson `50 Hz` ONNX + D435 *(Phase 4)*
+7. **Dept 7 (`dept7_qc_test`):** Early Testability `VVQ`, Continuity, `&lt;10 ms` E-Stop, Gantry, Untethered Trot/Jump/Shove/D435 V&amp;V *(Phase 5 + Early Audits)*
+8. **Dept 8 (`dept8_sustaining_ops`):** `v1.0-release` Freeze, Pre-Flight SOPs, Spares &amp; CAPA/ECR (**Loop C → Dept 1 &amp; 2**) *(Phase 6)*
+
+## 99% ACCURACY RULES (NON-NEGOTIABLE)
+1. **Smart Intake First:** Inspect existing workspace files first. Ask ONLY 3–5 concise missing intake questions with recommended defaults.
+2. **Deterministic Verifiers Mandatory:** Run ALL 5 verifiers whenever architecture, wiring, mapping, power, or cross-dept tickets change:
+   - `python verifiers/check_icd_sync.py`
+   - `python verifiers/check_can_bus_load.py`
+   - `python verifiers/check_joint_mapping.py`
+   - `python verifiers/check_power_thermal.py`
+   - `python verifiers/check_comms_protocol.py`
+3. **Datasheet Grounding:** Cite `/datasheets/` for every pin, CAN frame byte offset, and voltage/current rating. Never guess.
+4. **Adversarial Sign-Off:** Before declaring any phase complete, run a **Dept 2 Auditor Check** + `check_comms_protocol.py` to confirm zero open `DR`/`VVQ`/`ECR` blockers.
+
+## INTER-DEPARTMENT V&amp;V COMMUNICATION PROTOCOL (CLOSED-LOOP GOVERNANCE)
+
+Verification and Validation (V&amp;V) is NOT confined to Phase 5. Across **every phase (Phases 1–6)**, Dept 1 (Systems Engineering), Dept 2 (System Architecture), Dept 7 (QC &amp; Test), and peer departments communicate continuously to ensure requirements, physics, hardware, and software remain aligned. To prevent **silent spec drift** and **infinite AI agent loops**, ALL cross-department communication MUST use one of 4 typed envelopes logged in `/docs/comms_log.md`:
+
+| Channel | Name | Routing Rule | Can Modify Frozen Spec? | Max Loop / SLA |
+| :--- | :--- | :--- | :---: | :--- |
+| **`RFI`** | Request for Information | Direct **Any Dept ↔ Any Dept** (quick technical clarification, e.g., Dept 5 asks Dept 3 cable bend radius; Dept 1 checks Dept 6 feasibility) | **NO** (Read-Only) | 1 turn; if conflict found → escalate to `DR` or `ECR` |
+| **`VVQ`** | V&amp;V Audit Query | **Dept 1 → Any Dept (2–8)** (continuous `REQ-xxx`, cost &amp; mass traceability) &amp; **Dept 7 → Dept 1–6** (early testability, safety &amp; observability audit) | **NO** (Audit Only) | Must return `PASS` or open `DR` before Phase Gate |
+| **`DR`** | Discrepancy / Defect Report | **Discovering Dept → Owning Dept** *(CC: Dept 2)* (e.g., FEA stress fail, SysID lag mismatch, brownout, caliper interference) | **Local Fix Only** (within locked ICD) | **Max 3 iterations**; on iteration 3 → auto-escalate to **Dept 2 + Dept 1 + Human** |
+| **`ECR → ECO`** | Engineering Change Request / Order | **Any Dept → Dept 2 (Technical Impact &amp; Verifier Audit) → Dept 1 (Scope/Budget/KPI Approval) → `ECO` Broadcast to ALL impacted Depts** | **YES** *(Only legal way to change frozen specs)* | Mandatory re-run of `/verifiers/` + re-sign affected gates |
+
+### MANDATORY PHASE-BY-PHASE V&amp;V CROSS-CHECK MATRIX
+- **Phase 1 (Concept &amp; Sourcing):** `Dept 1 ↔ Dept 2` (architecture feasibility `RFI`), `Dept 1 ↔ Dept 3` (envelope/torque sizing `RFI`), `Dept 1 ↔ Dept 7` (KPI testability `VVQ`).
+- **Phase 2 (Architecture, CAD &amp; Sim):** `Dept 2 ↔ Dept 3` (**Loop A** CAD/FEA/Thermal/Sim optimization `DR`/`ECR`), `Dept 3 ↔ Dept 4 &amp; 5` (DFM &amp; wire routing `RFI`), `Dept 1 → Dept 2 &amp; 3` (BOM &amp; `REQ-xxx` audit `VVQ`), `Dept 7 → Dept 2 &amp; 3` (FMEA &amp; safety testability `VVQ`).
+- **Phase 3 (Parallel Build):** `Dept 4 ↔ Dept 5` (mechanical fit, mounting holes &amp; wire pass-throughs `RFI`), `Dept 4/5 → Dept 3` (print tolerance/harness length `DR`), `Dept 1 → Dept 4 &amp; 5` (weighed mass &amp; actual spend `VVQ`), `Dept 7 → Dept 5` (continuity &amp; E-Stop witness `VVQ`).
+- **Phase 4 (Firmware, Software &amp; SysID):** `Dept 6 ↔ Dept 5` (bus noise, pinout &amp; rail stability `DR`/`RFI`), `Dept 6 → Dept 3` (**Loop B** physical `sysid_params.json` → sim re-calibration `DR`), `Dept 6 ↔ Dept 2` (ICD header parity `VVQ`), `Dept 1 → Dept 6` (ConOps behavior check `VVQ`).
+- **Phase 5 (QC &amp; V&amp;V Testing):** `Dept 7 → Dept 3/4/5/6` (logged pass/fail defect routing `DR`), `Dept 7 ↔ Dept 2` (FMEA &amp; safety closure `VVQ`), `Dept 7 → Dept 1` (100% Requirements Traceability Matrix closure `VVQ`).
+- **Phase 6 (Sustaining &amp; Field Ops):** `Dept 8 → Dept 1 &amp; Dept 2` (**Loop C** field telemetry CAPA &amp; `ECR` for `v1.1`), `Dept 8 ↔ Dept 4/5/6/7` (SOP &amp; spare-kit validation `RFI`).
+
+### ANTI-DRIFT &amp; ANTI-LOOP GUARDRAILS (ENFORCED BY `verifiers/check_comms_protocol.py`)
+1. **Zero Side-Channel Mutation:** No two departments may agree in an `RFI` or `DR` to alter a frozen pinout, CAN ID, coordinate frame, mass cap, or BOM item. Any cross-boundary change MUST trigger `ECR → Dept 2 → Dept 1 → ECO`.
+2. **3-Iteration Circuit Breaker:** Every `DR` tracks an `Iter` count (`1..3`). If an issue is not resolved by iteration 3, stop automatic bouncing and escalate immediately to **Dept 2 (Architect) + Dept 1 (Systems Lead) + Human Chief Engineer**.
+3. **Gate Blocking Rule:** Before signing off any Stage Gate (`Gate 1–6`), run `python verifiers/check_comms_protocol.py &lt;phase_num&gt;`. Any `OPEN` `DR`, `VVQ`, or `ECR` assigned to that phase blocks gate passage.
+
+### STANDARD MESSAGE ENVELOPE (LOG EVERY CROSS-DEPT INTERACTION IN `/docs/comms_log.md`)
+```text
+[MSG-ID | TYPE: RFI/VVQ/DR/ECR/ECO | PHASE: P1-P6 | FROM: Dept X -&gt; TO: Dept Y (CC: Dept 2)]
+- Subject &amp; Ref: &lt;REQ-xxx / ICD Section / File&gt;
+- Finding / Query: &lt;Exact measured number, plot, or datasheet citation&gt;
+- Requested Action: &lt;Specific verification, fix, or impact audit&gt;
+- Iteration: &lt;1/3&gt; | Status: &lt;OPEN / RESOLVED / ESCALATED&gt;
+```</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DEPTS = {
+  d1: {
+    badge: "PHASE 1 + ALL PHASES (GOVERNANCE)",
+    title: "Dept 1: Systems Engineering Lead",
+    sub: "Owns ConOps, REQ-xxx traceability, BOM feasibility & continuous cross-phase validation.",
+    outbound: [
+      "VVQ → Dept 2 & 3 (Phase 2): Verify CAD mass, torque & BOM stay inside REQ-xxx before Design Freeze.",
+      "VVQ → Dept 4 & 5 (Phase 3): Audit actual weighed chassis mass and real spend vs. budget.",
+      "VVQ → Dept 6 & 7 (Phases 4–5): Confirm software behaviors and 100% RTM test closure.",
+      "RFI ↔ Dept 2, 3, 7 (Phase 1): Check feasibility & testability before locking requirements."
+    ],
+    inbound: [
+      "ECR Approval from Dept 2 whenever a proposed change affects cost, weight, runtime, or KPIs.",
+      "Loop C CAPA / ECR from Dept 8 for v1.1 product upgrades."
+    ],
+    guard: "Never alters technical ICD structs directly — approves scope/cost while Dept 2 updates ICD & runs verifiers."
+  },
+  d2: {
+    badge: "PHASE 2 + CENTRAL CCB HUB",
+    title: "Dept 2: System Architecture & Integration Lead",
+    sub: "Central Change Control Board (CCB), ICD owner, Adversarial Auditor, and Gatekeeper.",
+    outbound: [
+      "ECO Broadcast → All impacted Depts after approving an ECR with Dept 1.",
+      "VVQ Adversarial Audits → Dept 3 (REP-103 signs), Dept 5 (VUSB–VIN / 120Ω), Dept 6 (ICD sync), Dept 7 (safety)."
+    ],
+    inbound: [
+      "CC'd on 100% of Discrepancy Reports (DRs) across every phase.",
+      "Loop A simulation optimization packages from Dept 3 for Gate 2 Design Freeze.",
+      "Escalated DRs that hit the 3-Iteration Circuit Breaker."
+    ],
+    guard: "No department may change a frozen pinout, CAN ID, coordinate frame, or budget without Dept 2's ECO & passing /verifiers/."
+  },
+  d3: {
+    badge: "PHASE 2 (SIM-DRIVEN CO-DESIGN)",
+    title: "Dept 3: CAD & Simulation Engineer",
+    sub: "Parametric 3D CAD, Structural FEA, Thermal Analysis, URDF/USD & Isaac Lab 3.0 PPO.",
+    outbound: [
+      "RFI → Dept 4 & 5: Confirm FDM tolerances, bearing seats & 18AWG/CAN cable bend radii early.",
+      "Loop A DR/ECR → Dept 2: Report torque saturation, thermal hotspots, or link collisions to revise baseline before Freeze."
+    ],
+    inbound: [
+      "Tolerance DRs from Dept 4/5 during Phase 3 fabrication.",
+      "Loop B Bench SysID (sysid_params.json) from Dept 6 in Phase 4 to retrain Isaac Lab PPO."
+    ],
+    guard: "Cannot unilaterally alter REQ-xxx weight/size envelopes — must submit ECR through Dept 2 + Dept 1."
+  },
+  d4: {
+    badge: "PHASE 3 • PARALLEL TRACK A",
+    title: "Dept 4: Mechanical Engineer",
+    sub: "DFM/DFA, CF-Nylon/Carbon/TPU 95A fabrication, 6804-2RS bearings & assembly.",
+    outbound: [
+      "Direct Peer RFI ↔ Dept 5: Coordinate E-Stop cutouts, belly LiPo strap, PCB standoffs & cable routing.",
+      "DR → Dept 3 (CC: Dept 2): Report bore interference, print warp, or assembly clearance defects."
+    ],
+    inbound: [
+      "Frozen drawings & ECO updates from Dept 2.",
+      "Mass/CoM VVQ from Dept 1 & mechanical play DRs from Dept 7."
+    ],
+    guard: "Never manually modify structural load paths (grinding/drilling brackets) without logging a DR/ECR."
+  },
+  d5: {
+    badge: "PHASE 3 • PARALLEL TRACK B",
+    title: "Dept 5: Electrical & Power Engineer",
+    sub: "24V 6S LiPo, E-Stop, 1000µF 50V regen cap, RSD-60G-12, XL4005, VUSB–VIN cut & 3-Bus CAN.",
+    outbound: [
+      "Direct Peer RFI ↔ Dept 4 & 6: Align harness routing, CAN pins, I2C pull-ups & E-Stop sense line.",
+      "ECR → Dept 2: Submit any wire gauge, regulator, capacitor, or pinout changes before soldering."
+    ],
+    inbound: [
+      "Smoke-Free Bring-Up VVQ witness from Dept 7.",
+      "Bus-noise, CAN error, or voltage-dip DRs from Dept 6 & Dept 7."
+    ],
+    guard: "Zero pinout guessing: every wire must cite /datasheets/ and pass multimeter continuity checks before power-on."
+  },
+  d6: {
+    badge: "PHASE 4 • CODE & BENCH SYSID",
+    title: "Dept 6: Firmware and Software Engineer",
+    sub: "Teensy 4.1 1 kHz / 500 Hz staggered CAN C++, BNO085 IMU, Bench SysID, Jetson ONNX & D435.",
+    outbound: [
+      "Loop B DR → Dept 3 (CC: Dept 2): Deliver real measured sysid_params.json (lag, friction, damping) for Isaac Lab retraining.",
+      "DR/RFI → Dept 5: Flag CAN bus errors, I2C NACKs, or power brownouts immediately."
+    ],
+    inbound: [
+      "ICD sync VVQ from Dept 2 & ConOps behavior VVQ from Dept 1.",
+      "Watchdog, sign-check, or tracking-error DRs from Dept 7."
+    ],
+    guard: "Never edit robot_icd.h / robot_icd.py independently — always go through Dept 2 ECR + check_icd_sync.py."
+  },
+  d7: {
+    badge: "PHASE 5 + EARLY TESTABILITY V&V",
+    title: "Dept 7: Quality Control & Test Engineer",
+    sub: "Early VVQ audits (Phases 1–4), progressive safety Tiers 1–4, telemetry grading & Sign-Off.",
+    outbound: [
+      "Early VVQ → Dept 1–6: Verify KPI testability (P1), FMEA observability (P2), Bring-Up safety (P3), Watchdog (P4).",
+      "DR → Dept 3/4/5/6 (CC: Dept 2): Route every failed test with objective CSV/plot proof.",
+      "RTM Closure VVQ → Dept 1 & Safety Certificate → Dept 8."
+    ],
+    inbound: [
+      "Updated hardware/software re-test requests after DR closure."
+    ],
+    guard: "Strict Gatekeeper: no verbal 'looks fine' sign-offs — requires logged telemetry + 0 open blockers in check_comms_protocol.py."
+  },
+  d8: {
+    badge: "PHASE 6 • SUSTAINING & LOOP C",
+    title: "Dept 8: Product Sustaining & Operations Lead",
+    sub: "v1.0-release freeze, 8-point Pre-Flight SOPs, spare-part kits & outdoor field CAPA.",
+    outbound: [
+      "RFI ↔ Dept 4/5/6/7: Validate assembly, pre-flight, LiPo storage & spare-swap procedures.",
+      "Loop C CAPA / ECR → Dept 1 & Dept 2: Feed outdoor wear, thermal trends & field failures into v1.1."
+    ],
+    inbound: [
+      "Frozen artifacts & Verification Certificate from Dept 7 & Dept 2."
+    ],
+    guard: "Freezes exact Git SHA, STL hashes & .hex checksums so any v1.0 unit can be reproduced identically."
+  }
+};
+
+const SCENARIOS = [
+  {
+    title: "Scenario 1 (Phase 2 — Loop A): Isaac Lab Catches Knee Torque Saturation",
+    desc: "Dept 3 discovers an 11 cm thigh hits 3.65 Nm peak knee torque (>3.5 Nm GIM4305-10 limit). Watch the closed-loop ECR → ECO fix before metal is cut.",
+    steps: [
+      { label: "1. Dept 3 files DR → Dept 2", edges: ["edge-loop-a"], dept: "d3" },
+      { label: "2. Dept 2 audits & routes ECR → Dept 1", edges: ["edge-d1-d2"], dept: "d2" },
+      { label: "3. Dept 1 approves 9.5 cm link KPI", edges: ["edge-d1-d2", "edge-d1-d3"], dept: "d1" },
+      { label: "4. Dept 2 broadcasts ECO to Dept 3/4/5", edges: ["edge-d2-d3", "edge-d2-d45"], dept: "d2" }
+    ]
+  },
+  {
+    title: "Scenario 2 (Phase 3 — Dept 1 Continuous V&V): Mid-Build Mass Overrun Caught Early",
+    desc: "Dept 1 runs a Phase 3 VVQ audit on Dept 4 & 5, catching +180 g overrun before Phase 4 integration.",
+    steps: [
+      { label: "1. Dept 1 sends VVQ → Dept 4 & 5", edges: ["edge-d1-vvq", "edge-d1-d45"], dept: "d1" },
+      { label: "2. Dept 4 files DR → Dept 3 (lighten brackets)", edges: ["edge-d3-d4", "edge-d4-d5"], dept: "d4" },
+      { label: "3. Dept 3 trims 210 g & loops to Dept 2", edges: ["edge-loop-a"], dept: "d3" },
+      { label: "4. Dept 2 verifies CoM & re-issues ECO", edges: ["edge-d2-d45", "edge-d1-d2"], dept: "d2" }
+    ]
+  },
+  {
+    title: "Scenario 3 (Phase 4 — Loop B): Physical Single-Leg SysID Closes Sim-to-Real Gap",
+    desc: "Dept 6 measures real 3.2 ms CAN/actuator lag on the bench rig and feeds sysid_params.json back to Dept 3.",
+    steps: [
+      { label: "1. Dept 6 sends Loop B DR → Dept 3", edges: ["edge-loop-b"], dept: "d6" },
+      { label: "2. Dept 3 retrains Isaac Lab PPO & exports ONNX", edges: ["edge-loop-a", "edge-d2-d3"], dept: "d3" },
+      { label: "3. Dept 2 runs check_icd_sync + joint map", edges: ["edge-d2-d6"], dept: "d2" },
+      { label: "4. Dept 6 deploys policy.onnx → Dept 7 tests", edges: ["edge-d6-d7"], dept: "d6" }
+    ]
+  },
+  {
+    title: "Scenario 4 (Phase 5 — Hardware Fault): Dept 7 Catches 12V Jetson Dip Under 30A Jump",
+    desc: "During Tier-1/3 jump pulse test, Dept 7 catches a voltage dip and routes a strict DR → ECR → ECO closure.",
+    steps: [
+      { label: "1. Dept 7 logs DR → Dept 5 (CC: Dept 2)", edges: ["edge-d7-dr"], dept: "d7" },
+      { label: "2. Dept 5 RFI → Dept 4 for 2nd cap space", edges: ["edge-d4-d5"], dept: "d5" },
+      { label: "3. Dept 2 + Dept 1 approve ECR (+12g / +$2)", edges: ["edge-d1-d2", "edge-d2-d45"], dept: "d2" },
+      { label: "4. Dept 7 re-tests & closes RTM → Dept 1", edges: ["edge-d1-d7", "edge-d7-d8"], dept: "d7" }
+    ]
+  }
+];
+
+let scenTimer = null;
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function selectDept(key) {
+  document.querySelectorAll('.dept-node').forEach(n => n.classList.remove('selected'));
+  const el = document.querySelector(`.dept-node[data-dept="${key}"]`);
+  if (el) el.classList.add('selected');
+  const d = DEPTS[key];
+  document.getElementById('dept-inspector').innerHTML = `
+    <span class="insp-badge">${d.badge}</span>
+    <h3 class="insp-title">${d.title}</h3>
+    <div class="insp-sub">${d.sub}</div>
+    <div class="insp-block">
+      <h4>Outbound Communications</h4>
+      <ul>${d.outbound.map(x => `<li>${x}</li>`).join('')}</ul>
+    </div>
+    <div class="insp-block">
+      <h4>Inbound Escalations &amp; Inputs</h4>
+      <ul>${d.inbound.map(x => `<li>${x}</li>`).join('')}</ul>
+    </div>
+    <div class="warn-box">Guardrail: ${d.guard}</div>
+  `;
+}
+
+function filterPhase(phase, btn) {
+  stopScenario();
+  document.querySelectorAll('.phase-pills .pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.comm-path').forEach(p => {
+    p.classList.remove('highlight', 'animated', 'dim');
+    if (phase === 'ALL') return;
+    const phases = (p.dataset.phases || '').split(',');
+    if (phases.includes(phase)) { p.classList.add('highlight'); }
+    else { p.classList.add('dim'); }
+  });
+}
+
+function runScenario(idx, btn) {
+  stopScenario();
+  btn.classList.add('active');
+  const sc = SCENARIOS[idx];
+  const banner = document.getElementById('scenario-banner');
+  banner.classList.add('visible');
+  document.getElementById('scen-title').textContent = sc.title;
+  document.getElementById('scen-desc').textContent = sc.desc;
+  const chipsEl = document.getElementById('scen-steps');
+  chipsEl.innerHTML = sc.steps.map((s, i) => `<span class="step-chip" id="sc-step-${i}">${s.label}</span>`).join('');
+
+  let stepIdx = 0;
+  function showStep() {
+    const st = sc.steps[stepIdx];
+    document.querySelectorAll('.step-chip').forEach((c, i) => c.classList.toggle('now', i === stepIdx));
+    document.querySelectorAll('.comm-path').forEach(p => {
+      p.classList.remove('highlight', 'animated');
+      p.classList.add('dim');
+    });
+    st.edges.forEach(eid => {
+      const ep = document.getElementById(eid);
+      if (ep) {
+        ep.classList.remove('dim');
+        ep.classList.add('highlight', 'animated');
+      }
+    });
+    selectDept(st.dept);
+    stepIdx = (stepIdx + 1) % sc.steps.length;
+  }
+  showStep();
+  scenTimer = setInterval(showStep, 2300);
+}
+
+function stopScenario() {
+  if (scenTimer) { clearInterval(scenTimer); scenTimer = null; }
+  document.querySelectorAll('.sim-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('scenario-banner').classList.remove('visible');
+  document.querySelectorAll('.comm-path').forEach(p => p.classList.remove('dim', 'highlight', 'animated'));
+}
+
+function copyPrompt(preId, btn) {
+  const text = document.getElementById(preId).textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = orig, 1600);
+  });
+}
+
+selectDept('d2');
+</script>
+</body>
+</html>

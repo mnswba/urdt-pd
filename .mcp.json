@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "urdt-pd": {
+      "command": "python3",
+      "args": [
+        "mcp-server/server.py"
+      ]
+    }
+  }
+}

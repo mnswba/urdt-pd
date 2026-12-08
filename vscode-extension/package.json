@@ -1,0 +1,29 @@
+{
+  "name": "urdt-pd-agent",
+  "displayName": "URDT-PD: 8-Department Engineering Companion",
+  "description": "Turns your AI coding agent into a veteran 8-department robotics & product development engineering team (NASA/Tesla/Boston Dynamics discipline) with MCP physics solvers and closed-loop V&V.",
+  "version": "0.1.0",
+  "publisher": "mnswba",
+  "engines": {
+    "vscode": "^1.99.0"
+  },
+  "categories": [
+    "AI",
+    "Machine Learning",
+    "Education",
+    "Other"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mnswba/urdt-pd.git"
+  },
+  "license": "MIT",
+  "contributes": {
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "urdt-pd.mcpProvider",
+        "label": "URDT-PD Engineering Solvers & Knowledge"
+      }
+    ]
+  }
+}
