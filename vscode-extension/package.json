@@ -1,9 +1,10 @@
 {
   "name": "urdt-pd-agent",
   "displayName": "URDT-PD v2.2: 8-Engineer Product Development Team",
-  "description": "United Research Design Team \u00b7 Product Development: 8 named veteran engineers (ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, Dr. DU) backed by 15 MCP physics/memory/datasheet tools.",
-  "version": "0.2.2",
+  "description": "United Research Design Team · Product Development: 8 named veteran engineers (ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, Dr. DU) with an interactive Engineering Cockpit, 15 MCP physics/memory/datasheet tools, and 4 domain packs.",
+  "version": "0.3.0",
   "publisher": "mnswba",
+  "icon": "media/icon.png",
   "engines": {
     "vscode": "^1.99.0"
   },
@@ -29,12 +30,96 @@
     "url": "https://github.com/mnswba/urdt-pd.git"
   },
   "license": "MIT",
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onView:urdt-pd.cockpitView",
+    "onStartupFinished"
+  ],
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "urdt-pd-sidebar",
+          "title": "URDT-PD Team",
+          "icon": "media/urdt-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "urdt-pd-sidebar": [
+        {
+          "id": "urdt-pd.cockpitView",
+          "name": "Engineering Cockpit",
+          "type": "webview"
+        }
+      ]
+    },
     "mcpServerDefinitionProviders": [
       {
         "id": "urdt-pd.mcpProvider",
         "label": "URDT-PD v2.2 Engineering Solvers, Memory & Datasheet RAG (15 Tools)"
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "urdt-pd.initWorkspace",
+        "title": "URDT-PD: Initialize Project Workspace",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "urdt-pd.openEngineerChat",
+        "title": "URDT-PD: Talk to Engineer",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "urdt-pd.runEvals",
+        "title": "URDT-PD: Run Golden Evals & Verifiers",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "urdt-pd.refreshCockpit",
+        "title": "URDT-PD: Refresh Cockpit",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "urdt-pd.refreshCockpit",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "urdt-pd.runEvals",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "URDT-PD Engineering Cockpit",
+      "properties": {
+        "urdt-pd.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional explicit path to Python 3.10+ executable for the URDT-PD MCP server and verifiers. When empty, auto-detects `python` on Windows and `python3` on macOS/Linux."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "bundle-assets": "node scripts/bundle_assets.js",
+    "typecheck": "tsc --noEmit",
+    "compile": "npm run typecheck && node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "package": "npm run bundle-assets && npm run compile && npx @vscode/vsce package --no-dependencies",
+    "test": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "^1.99.0",
+    "@vscode/vsce": "^3.3.2",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.3"
   }
 }

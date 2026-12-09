@@ -1,0 +1,23 @@
+{
+  "name": "urdt-pd",
+  "version": "2.2.0",
+  "description": "United Research Design Team · Product Development: 8 named veteran engineering skills (ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, Dr. DU), 4 modular domain packs, auto-verifiers, and a 15-tool zero-dependency Python MCP server.",
+  "author": {
+    "name": "mnswba",
+    "url": "https://github.com/mnswba"
+  },
+  "repository": "https://github.com/mnswba/urdt-pd.git",
+  "license": "MIT",
+  "keywords": [
+    "robotics",
+    "systems-engineering",
+    "hardware",
+    "mcp",
+    "agent-skills",
+    "isaac-lab",
+    "cad",
+    "embedded"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

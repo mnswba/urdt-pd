@@ -151,3 +151,21 @@ python3 scripts/capture_regression.py \
 | **P6** | 🚀 **Dr. DU** (`urdt-dept8-sustaining`) | Sustaining & Ops Lead — `v1.0` Freeze, 1-Page Pre-Flight SOPs, Spares, 5-Why CAPA |
 
 > **Frontstage vs. Backstage:** All MCP solvers, web datasheet lookups, verifiers, and file writes run silently backstage. On the frontstage, the team welcomes you once (`welcomed: false -> true`), then speaks directly as **ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, and Dr. DU** using short, clear tables and diagrams.
+
+---
+
+## Install & Run the VS Code Extension UI (`F5` / `.vsix` / Marketplace)
+
+`vscode-extension/` contains the standalone **URDT-PD Engineering Cockpit** VS Code Extension (`urdt-pd-agent v0.3.0`), contributing an Activity Bar Cockpit Webview (`P1 -> P6` gate stepper, BOM/mass meters, 1-click 8-engineer chat cards, Quick Intake form, live `comms_log.md` / `decision_log.md` watcher) and an automatic cross-OS `McpServerDefinitionProvider` bundling all 15 MCP tools.
+
+```bash
+cd vscode-extension
+npm install
+npm run package          # Bundles assets, typechecks, runs esbuild, and builds urdt-pd-agent-0.3.0.vsix
+
+# Install the local VSIX directly into VS Code:
+code --install-extension urdt-pd-agent-0.3.0.vsix
+```
+
+- **Debug in VS Code (`F5`):** Open `vscode-extension/` in VS Code, run `npm run bundle-assets && npm run compile`, and press **`F5`** to launch an Extension Development Host with the **URDT-PD Team** icon active in the Activity Bar.
+- **Agent Plugins 1.0 Manifest:** Root `plugin.json` also exposes `skills/` and `.mcp.json` directly for Agent Plugin marketplaces.
