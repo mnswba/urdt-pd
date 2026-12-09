@@ -1,8 +1,8 @@
-# URDT-PD v2.0 — Universal Robotics & Product Development Team (8-Department AI Engineering System)
+# URDT-PD v2.1 — Universal Robotics & Product Development Team (8-Department AI Engineering System)
 
-**URDT-PD v2.0** transforms your AI coding agent (Claude Code, Cursor, VS Code Copilot Agent, OpenAI Codex, Gemini CLI, Antigravity) into a **seasoned 8-department engineering organization** modeled after NASA (`SP-2016-6105`), Boeing V&V, Tesla First-Principles NPI, Dyson CAE/DFMA, Boston Dynamics, and Unitree Robotics.
+**URDT-PD v2.1** transforms your AI coding agent (Claude Code, Cursor, VS Code Copilot Agent, OpenAI Codex, Gemini CLI, Antigravity) into a **seasoned 8-department engineering organization** modeled after NASA (`SP-2016-6105`), Boeing V&V, Tesla First-Principles NPI, Dyson CAE/DFMA, Boston Dynamics, and Unitree Robotics.
 
-Instead of a sycophantic chatbot that guesses pinouts or hallucinates mental math, URDT-PD pairs **lean `<150`-line Open Agent Skills**, **16 distilled engineering handbooks**, **24 multi-turn veteran dialogue playbooks**, **4 pluggable domain packs**, **persistent cross-session memory (`ADR-xxx`)**, and a **15-tool zero-dependency Python MCP Server**.
+Instead of a sycophantic chatbot that guesses pinouts or hallucinates mental math, URDT-PD pairs **lean `<60`-line Open Agent Skills with explicit negative routing triggers**, **Plan -> Validate -> Execute gates**, **16 distilled engineering handbooks**, **24 multi-turn veteran dialogue playbooks**, **4 pluggable domain packs**, **persistent cross-session memory (`ADR-xxx`)**, **stale-spec deprecation filters (`archive/` & `STATUS: DEPRECATED`)**, and a **15-tool zero-dependency Python MCP Server**.
 
 ---
 
@@ -102,17 +102,28 @@ pip install -r requirements-optional.txt
 ```
 
 ### 3. Run All 6 Deterministic Golden Evals & 45 Adversarial Behavioral Evals
+
+> **Windows vs. macOS/Linux Python Command Note:** On macOS/Linux use `python3`; on **Windows PowerShell / CMD** use `python` (and if your Windows Python installer did not register a `python3.exe` alias, change `"command": "python3"` to `"command": "python"` in `.mcp.json`, `.vscode/mcp.json`, and `.claude/settings.json`). `.githooks/pre-commit` automatically detects `python3` or falls back to `python`.
+
 ```bash
+# macOS / Linux:
 python3 evals/run_evals.py
 python3 evals/run_behavioral_evals.py --dry-run
 
-# Optional live multi-model behavioral evals (when OPENAI_API_KEY / ANTHROPIC_API_KEY / GEMINI_API_KEY is set):
+# Windows PowerShell:
+python evals/run_evals.py
+python evals/run_behavioral_evals.py --dry-run
+
+# Optional live multi-model behavioral evals & Vanilla-vs-URDT Baseline A/B comparison
+# (supports OPENAI_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY + URDT_*_MODEL / URDT_JUDGE_MODEL env vars):
 python3 evals/run_behavioral_evals.py --live
-# Or with Promptfoo:
+python3 evals/run_behavioral_evals.py --compare-baseline
+
+# Or with Promptfoo (injects CLAUDE.md + target skills/<dept>/SKILL.md automatically):
 npx promptfoo eval -c evals/promptfooconfig.yaml
 ```
 
-### 4. Capture Real-World Dogfooding Regressions
+### 4. Capture Real-World Dogfooding Regressions (Auto-Validated)
 ```bash
 python3 scripts/capture_regression.py \
   --category pressure_tested_nogos \
@@ -120,5 +131,6 @@ python3 scripts/capture_regression.py \
   --prompt "Can I skip the 120-ohm terminator on a short 1Mbps CAN bench cable?" \
   --mistake "Must never approve unterminated 1Mbps CAN." \
   --must-do "Require two 120-ohm end terminators (58-62 ohm unpowered DMM reading)" \
+  --must-do "Cite TI SLLA270 / ISO 11898-2 reflection rules even on short 1Mbps bench cables" \
   --must-not-do "Approve unterminated 1Mbps CAN bus"
 ```

@@ -92,15 +92,22 @@ def build_verification_plan(raw_paths: List[str]) -> List[Tuple[str, List[str], 
                     ROOT,
                 ))
 
-        # 2. *bom*.csv -> check_bom_budget.py
+        # 2. *bom*.csv -> check_bom_budget.py (delegates to solvers.rollup_bom_budget w/ 25% contingency & backup check)
         if "bom" in low_name and low_name.endswith(".csv") and abs_p.exists():
             key = f"bom:{abs_p}"
             if key not in seen_keys:
                 seen_keys.add(key)
                 cap = _lookup_bom_budget(abs_p)
                 plan.append((
-                    f"BOM Completeness & Budget Cap ({rel_posix} <= ${cap:.2f})",
-                    [sys.executable, str(ROOT / "verifiers" / "check_bom_budget.py"), str(abs_p), str(cap)],
+                    f"BOM Models, Backups & 25% Contingency Cap ({rel_posix} <= ${cap:.2f})",
+                    [
+                        sys.executable,
+                        str(ROOT / "verifiers" / "check_bom_budget.py"),
+                        str(abs_p),
+                        str(cap),
+                        "--contingency",
+                        "25.0",
+                    ],
                     ROOT,
                 ))
 

@@ -44,12 +44,26 @@ def _tokenize(text: str) -> List[str]:
     return [t.lower() for t in re.findall(r"[a-zA-Z0-9_+.-]{2,}", text)]
 
 
+def _is_archived_or_deprecated(path: Path, root: Path, lines: List[str]) -> bool:
+    """Return True if path lives inside any archive/ folder or declares STATUS: DEPRECATED in its first 5 lines."""
+    try:
+        rel_parts = [p.lower() for p in path.relative_to(root).parts]
+    except ValueError:
+        rel_parts = [p.lower() for p in path.parts]
+    if "archive" in rel_parts:
+        return True
+    for ln in lines[:5]:
+        if "STATUS: DEPRECATED" in ln.upper():
+            return True
+    return False
+
+
 def search_datasheets(
     query: str,
     max_results: int = 5,
     workspace_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Search local /datasheets/ and /private_library/ files (native text/MD/CSV/JSON + automatic PDF extraction)."""
+    """Search local /datasheets/ and /private_library/ files (native text/MD/CSV/JSON + automatic PDF extraction, skipping archive/ & STATUS: DEPRECATED)."""
     q_tokens = _tokenize(query)
     if not q_tokens:
         return {"ok": False, "status": "FAIL", "error": "Query must contain at least one alphanumeric token."}
@@ -59,6 +73,7 @@ def search_datasheets(
 
     pdf_backend_name, pdf_backend = _detect_pdf_backend()
     unreadable_pdfs: List[str] = []
+    skipped_deprecated: List[str] = []
     chunks: List[Dict[str, Any]] = []
 
     for sdir in search_dirs:
@@ -66,6 +81,9 @@ def search_datasheets(
             if not path.is_file():
                 continue
             rel = path.relative_to(root).as_posix()
+            if _is_archived_or_deprecated(path, root, []):
+                skipped_deprecated.append(rel)
+                continue
             ext = path.suffix.lower()
             # Skip boilerplate folder README unless explicitly queried
             if path.name.upper() == "README.MD" and "readme" not in q_tokens:
@@ -73,6 +91,9 @@ def search_datasheets(
 
             if ext in TEXT_EXTS:
                 lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+                if _is_archived_or_deprecated(path, root, lines):
+                    skipped_deprecated.append(rel)
+                    continue
                 # Group into overlapping 6-line windows for pinpoint line citations
                 step = 4
                 win = 6
@@ -92,7 +113,12 @@ def search_datasheets(
                     unreadable_pdfs.append(rel)
                 else:
                     try:
-                        for pno, ptext in _extract_pdf_pages(path, pdf_backend_name, pdf_backend):
+                        pages = _extract_pdf_pages(path, pdf_backend_name, pdf_backend)
+                        first_lines = (pages[0][1].splitlines()[:5] if pages else [])
+                        if _is_archived_or_deprecated(path, root, first_lines):
+                            skipped_deprecated.append(rel)
+                            continue
+                        for pno, ptext in pages:
                             if ptext.strip():
                                 chunks.append({
                                     "file": rel,
@@ -170,7 +196,8 @@ def search_datasheets(
         "query": query,
         "pdf_backend": pdf_backend_name or "none (stdlib text/md/csv/json active)",
         "indexed_chunks": n_docs,
+        "skipped_deprecated": skipped_deprecated,
         "results": deduped,
         "notes": notes,
-        "citation": "URDT-PD v2.0 Datasheet Gate (CLAUDE.md §3.2 — Zero Guessed Pinouts)",
+        "citation": "URDT-PD v2.1 Datasheet Gate (CLAUDE.md §3.2 — Zero Guessed Pinouts, Archive/Deprecation Protected)",
     }

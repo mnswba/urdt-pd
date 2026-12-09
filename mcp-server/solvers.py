@@ -541,25 +541,50 @@ def rollup_bom_budget(
     }
 
 
-def search_urdt_knowledge(query: str, max_results: int = 5) -> Dict[str, Any]:
-    """11. BM25-weighted keyword search across skills/**/references/*.md, packs/**/*.md, and CLAUDE.md."""
+def _is_archived_or_deprecated(path: Path, root: Path, lines: List[str]) -> bool:
+    """Return True if path lives inside any archive/ folder or declares STATUS: DEPRECATED in its first 5 lines."""
+    try:
+        rel_parts = [p.lower() for p in path.relative_to(root).parts]
+    except ValueError:
+        rel_parts = [p.lower() for p in path.parts]
+    if "archive" in rel_parts:
+        return True
+    for ln in lines[:5]:
+        if "STATUS: DEPRECATED" in ln.upper():
+            return True
+    return False
+
+
+def search_urdt_knowledge(query: str, max_results: int = 5, workspace_dir: Optional[str] = None) -> Dict[str, Any]:
+    """11. BM25-weighted keyword search across skills/**/references/*.md, packs/**/*.md, and CLAUDE.md (skipping archive/ and STATUS: DEPRECATED)."""
     q_tokens = [t.lower() for t in re.findall(r"[a-zA-Z0-9_+-]{2,}", query)]
     if not q_tokens:
         return {"ok": False, "status": "FAIL", "error": "Empty search query."}
 
+    root = Path(workspace_dir).resolve() if workspace_dir else REPO_ROOT
     search_paths: List[Path] = []
-    if (REPO_ROOT / "skills").is_dir():
-        search_paths.extend(sorted((REPO_ROOT / "skills").rglob("references/*.md")))
-        search_paths.extend(sorted((REPO_ROOT / "skills").rglob("SKILL.md")))
-    if (REPO_ROOT / "packs").is_dir():
-        search_paths.extend(sorted((REPO_ROOT / "packs").rglob("*.md")))
-    for extra in [REPO_ROOT / "CLAUDE.md", REPO_ROOT / "architecture" / "COMM_PROTOCOL.md"]:
+    if (root / "skills").is_dir():
+        search_paths.extend(sorted((root / "skills").rglob("references/*.md")))
+        search_paths.extend(sorted((root / "skills").rglob("SKILL.md")))
+    if (root / "packs").is_dir():
+        search_paths.extend(sorted((root / "packs").rglob("*.md")))
+    for extra in [root / "CLAUDE.md", root / "architecture" / "COMM_PROTOCOL.md"]:
         if extra.is_file():
             search_paths.append(extra)
+    for extra_dir in [root / "docs", root / "architecture"]:
+        if extra_dir.is_dir():
+            for md in sorted(extra_dir.rglob("*.md")):
+                if md not in search_paths:
+                    search_paths.append(md)
 
     docs = []
+    skipped_deprecated: List[str] = []
     for path in search_paths:
         text = path.read_text(encoding="utf-8", errors="ignore")
+        lines = text.splitlines()
+        if _is_archived_or_deprecated(path, root, lines):
+            skipped_deprecated.append(path.relative_to(root).as_posix())
+            continue
         toks = [t.lower() for t in re.findall(r"[a-zA-Z0-9_+-]{2,}", text)]
         docs.append((path, text, toks))
 
@@ -591,7 +616,7 @@ def search_urdt_knowledge(query: str, max_results: int = 5) -> Dict[str, Any]:
                     best_line = idx
             start = max(0, best_line - 1)
             end = min(len(lines), best_line + 4)
-            rel = path.relative_to(REPO_ROOT).as_posix()
+            rel = path.relative_to(root).as_posix()
             hits.append({
                 "file": rel,
                 "line": best_line + 1,
@@ -606,6 +631,7 @@ def search_urdt_knowledge(query: str, max_results: int = 5) -> Dict[str, Any]:
         "ok": True,
         "status": "PASS" if top else "WARN",
         "query": query,
+        "skipped_deprecated": skipped_deprecated,
         "results": top,
-        "citation": "URDT-PD v2.0 BM25 Engineering Knowledge Base",
+        "citation": "URDT-PD v2.1 BM25 Engineering Knowledge Base (Archive/Deprecation Protected)",
     }

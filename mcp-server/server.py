@@ -201,12 +201,13 @@ TOOLS = [
     },
     {
         "name": "search_urdt_knowledge",
-        "description": "BM25-weighted search across skills/**/references/*.md, packs/**/*.md, and CLAUDE.md.",
+        "description": "BM25-weighted search across skills/**/references/*.md, packs/**/*.md, and CLAUDE.md (automatically skips archive/ and STATUS: DEPRECATED files).",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {"type": "string"},
                 "max_results": {"type": "integer", "default": 5},
+                "workspace_dir": {"type": "string"},
             },
             "required": ["query"],
         },
@@ -299,7 +300,7 @@ def handle_request(req: dict):
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "urdt-pd-mcp-server", "version": "2.0.0"},
+                "serverInfo": {"name": "urdt-pd-mcp-server", "version": "2.1.0"},
             },
         }
     if method == "notifications/initialized":

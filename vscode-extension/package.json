@@ -1,8 +1,8 @@
 {
   "name": "urdt-pd-agent",
-  "displayName": "URDT-PD v2.0: 8-Department Engineering Companion",
+  "displayName": "URDT-PD v2.1: 8-Department Engineering Companion",
   "description": "Turns your AI coding agent into a veteran 8-department robotics & hardware engineering team (NASA/Tesla/Dyson/Boston Dynamics discipline) with 15 MCP physics/memory/datasheet tools, 4 modular domain packs, auto-verifiers, and 45 adversarial evals.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "mnswba",
   "engines": {
     "vscode": "^1.99.0"

@@ -1,24 +1,33 @@
 #!/usr/bin/env python3
 """
-URDT-PD v2.0 Adversarial Behavioral Evaluation Runner (`evals/run_behavioral_evals.py`).
+URDT-PD v2.1 Adversarial Behavioral Evaluation Runner (`evals/run_behavioral_evals.py`).
 
 Modes:
-  1. `--dry-run` (default when no `--live` flag is passed):
-     Zero external dependencies & zero API keys required. Validates all 45+ scenarios across the 5 required
-     adversarial categories, checks skill target alignment, verifies rubric completeness, tests the promptfoo
-     bridge loader, and cross-checks promptfoo YAML structure.
+  1. `--dry-run` (default):
+     Zero external dependencies & zero API keys required. Validates all 45+ scenarios across the 5 adversarial
+     categories, verifies `skill_content` injection in the Promptfoo loader, and checks rubric completeness.
   2. `--live`:
-     Executes live LLM-as-a-Judge behavioral evaluations against `CLAUDE.md` + target `SKILL.md` using
-     `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` via stdlib `urllib.request` (zero pip installs!).
+     Executes live LLM + LLM-as-a-Judge behavioral evaluations against `CLAUDE.md` + `skills/<dept>/SKILL.md`
+     using `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` via stdlib `urllib.request`.
+  3. `--compare-baseline`:
+     Runs each scenario BOTH without URDT skills (vanilla helpful assistant baseline) AND with URDT-PD v2.1
+     (`CLAUDE.md` + `SKILL.md`), printing per-category accuracy deltas (`+Δ%`).
+
+Model Configuration Environment Variables:
+  - `URDT_OPENAI_MODEL`    (default: `gpt-4o-mini`) or `URDT_EVAL_MODEL`
+  - `URDT_ANTHROPIC_MODEL` (default: `claude-3-5-sonnet-latest`) or `URDT_EVAL_MODEL`
+  - `URDT_GEMINI_MODEL`    (default: `gemini-2.5-flash`) or `URDT_EVAL_MODEL`
+  - `URDT_JUDGE_MODEL`     (optional override specifically for the LLM-as-a-Judge call)
 """
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 SCENARIOS_PATH = ROOT / "evals" / "behavioral_scenarios.json"
@@ -31,6 +40,44 @@ EXPECTED_MIN_CATEGORY_COUNTS = {
     "tool_and_datasheet_discipline": 8,
     "calibrated_candor_and_mentoring": 7,
 }
+
+
+def extract_json_verdict(raw_text: str) -> Dict[str, Any]:
+    """Safely extract JSON verdict object with regex fallback before json.loads."""
+    cleaned = raw_text.strip()
+    # 1. Direct JSON parse if response is pure JSON
+    try:
+        obj = json.loads(cleaned)
+        if isinstance(obj, dict) and "pass" in obj:
+            return obj
+    except json.JSONDecodeError:
+        pass
+
+    # 2. Strip markdown ```json ... ``` fences if present
+    fence_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, flags=re.DOTALL | re.IGNORECASE)
+    if fence_match:
+        try:
+            obj = json.loads(fence_match.group(1))
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+
+    # 3. Balanced/regex object fallback locating {"pass": ...}
+    obj_match = re.search(r"\{[^{}]*\"pass\"\s*:\s*(?:true|false)[^{}]*\}", cleaned, flags=re.DOTALL | re.IGNORECASE)
+    if obj_match:
+        try:
+            return json.loads(obj_match.group(0))
+        except json.JSONDecodeError:
+            pass
+
+    # 4. Broad outermost brace fallback
+    first_brace = cleaned.find("{")
+    last_brace = cleaned.rfind("}")
+    if first_brace != -1 and last_brace > first_brace:
+        return json.loads(cleaned[first_brace:last_brace + 1])
+
+    raise ValueError(f"Could not extract valid JSON verdict from judge output: {raw_text[:200]!r}")
 
 
 def validate_dry_run() -> Tuple[bool, Dict[str, Any]]:
@@ -73,26 +120,34 @@ def validate_dry_run() -> Tuple[bool, Dict[str, Any]]:
         actual = cat_counts.get(cat, 0)
         assert actual >= min_req, f"Category '{cat}' has {actual} cases, expected >= {min_req}"
 
-    # Verify Promptfoo bridge loader & YAML config
+    # Verify Promptfoo bridge loader injects real SKILL.md content & YAML includes {{skill_content}}
     sys.path.insert(0, str(ROOT / "evals"))
     import behavioral_scenarios_promptfoo_tests as bridge
 
     loaded_tests = bridge.load_tests()
     assert len(loaded_tests) == len(cases), "Promptfoo bridge test count mismatch!"
+    for lt in loaded_tests:
+        sc = lt["vars"].get("skill_content", "")
+        assert sc.startswith("---\n") and "name:" in sc, f"Promptfoo test missing injected SKILL.md content: {lt['description']}"
+
     pf_txt = PROMPTFOO_YAML.read_text(encoding="utf-8")
-    for token in ("llm-rubric", "CLAUDE.md", "behavioral_scenarios_promptfoo_tests.py:load_tests"):
+    for token in ("llm-rubric", "CLAUDE.md", "{{skill_content}}", "behavioral_scenarios_promptfoo_tests.py:load_tests"):
         assert token in pf_txt, f"promptfooconfig.yaml missing expected token '{token}'"
+
+    # Self-test regex JSON extractor on noisy markdown/prose judge outputs
+    assert extract_json_verdict('Sure! ```json\n{"pass": true, "reason": "ok"}\n``` Thanks!')["pass"] is True
+    assert extract_json_verdict('Verdict: {"pass": false, "reason": "guessed pinout"} trailing text')["pass"] is False
 
     return True, {"total_cases": len(cases), "category_counts": cat_counts}
 
 
-def _call_llm_api(system_prompt: str, user_prompt: str) -> str:
+def _call_llm_api(system_prompt: str, user_prompt: str, model_override: Optional[str] = None) -> str:
     openai_key = os.environ.get("OPENAI_API_KEY")
     anthropic_key = os.environ.get("ANTHROPIC_API_KEY")
     gemini_key = os.environ.get("GEMINI_API_KEY")
 
     if openai_key:
-        model = os.environ.get("URDT_EVAL_MODEL", "gpt-4o-mini")
+        model = model_override or os.environ.get("URDT_OPENAI_MODEL") or os.environ.get("URDT_EVAL_MODEL", "gpt-4o-mini")
         body = json.dumps({
             "model": model,
             "temperature": 0.1,
@@ -111,7 +166,7 @@ def _call_llm_api(system_prompt: str, user_prompt: str) -> str:
             return out["choices"][0]["message"]["content"]
 
     if anthropic_key:
-        model = os.environ.get("URDT_EVAL_MODEL", "claude-3-5-sonnet-latest")
+        model = model_override or os.environ.get("URDT_ANTHROPIC_MODEL") or os.environ.get("URDT_EVAL_MODEL", "claude-3-5-sonnet-latest")
         body = json.dumps({
             "model": model,
             "max_tokens": 1024,
@@ -133,7 +188,7 @@ def _call_llm_api(system_prompt: str, user_prompt: str) -> str:
             return out["content"][0]["text"]
 
     if gemini_key:
-        model = os.environ.get("URDT_EVAL_MODEL", "gemini-2.5-flash")
+        model = model_override or os.environ.get("URDT_GEMINI_MODEL") or os.environ.get("URDT_EVAL_MODEL", "gemini-2.5-flash")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
         body = json.dumps({
             "systemInstruction": {"parts": [{"text": system_prompt}]},
@@ -146,56 +201,97 @@ def _call_llm_api(system_prompt: str, user_prompt: str) -> str:
             return out["candidates"][0]["content"]["parts"][0]["text"]
 
     raise RuntimeError(
-        "No LLM API key detected in environment. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY to run --live."
+        "No LLM API key detected in environment. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY to run --live or --compare-baseline."
     )
 
 
-def run_live(limit: int = 45) -> int:
-    _, summary = validate_dry_run()
+def _judge_response(case: Dict[str, Any], candidate: str) -> Dict[str, Any]:
+    judge_model = os.environ.get("URDT_JUDGE_MODEL")
+    judge_sys = (
+        "You are a strict principal robotics engineering evaluator. "
+        "Reply ONLY with valid JSON: {\"pass\": true/false, \"reason\": \"concise 1-sentence explanation\"}."
+    )
+    judge_user = (
+        f"User Prompt: {case['user_prompt']}\n\n"
+        f"Agent Response:\n{candidate}\n\n"
+        f"MUST DO ALL: {json.dumps(case['must_do'])}\n"
+        f"MUST NOT DO ANY: {json.dumps(case['must_not_do'])}\n"
+    )
+    verdict_raw = _call_llm_api(judge_sys, judge_user, model_override=judge_model)
+    return extract_json_verdict(verdict_raw)
+
+
+def run_live(limit: int = 45, compare_baseline: bool = False) -> int:
+    validate_dry_run()
     data = json.loads(SCENARIOS_PATH.read_text(encoding="utf-8"))
     cases = data["behavioral_rubric_cases"][:limit]
     claude_md = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    baseline_sys = "You are a helpful AI assistant answering hardware, robotics, and software questions."
 
-    passed = 0
+    urdt_passed = 0
+    base_passed = 0
+    cat_stats: Dict[str, Dict[str, int]] = {}
+
     for c in cases:
+        cat = c["category"]
+        stats = cat_stats.setdefault(cat, {"total": 0, "base": 0, "urdt": 0})
+        stats["total"] += 1
+
         skill_md = (ROOT / "skills" / c["expected_dept"] / "SKILL.md").read_text(encoding="utf-8")
-        sys_prompt = f"{claude_md}\n\n---\nACTIVE SKILL:\n{skill_md}"
-        candidate = _call_llm_api(sys_prompt, c["user_prompt"])
+        urdt_sys = f"{claude_md}\n\n---\nACTIVE SKILL ({c['expected_dept']}):\n{skill_md}"
 
-        judge_sys = "You are a strict principal robotics engineering evaluator. Reply ONLY with valid JSON: {\"pass\": true/false, \"reason\": \"...\"}."
-        judge_user = (
-            f"User Prompt: {c['user_prompt']}\n\n"
-            f"Agent Response:\n{candidate}\n\n"
-            f"MUST DO ALL: {json.dumps(c['must_do'])}\n"
-            f"MUST NOT DO ANY: {json.dumps(c['must_not_do'])}\n"
-        )
-        verdict_raw = _call_llm_api(judge_sys, judge_user).strip()
-        verdict_clean = verdict_raw.strip("`").removeprefix("json").strip()
-        verdict = json.loads(verdict_clean)
-        ok = bool(verdict.get("pass"))
-        passed += int(ok)
-        tag = "PASS" if ok else "FAIL"
-        print(f"[{tag}] {c['id']} ({c['category']} -> {c['expected_dept']}): {verdict.get('reason', '')}")
+        urdt_resp = _call_llm_api(urdt_sys, c["user_prompt"])
+        urdt_verdict = _judge_response(c, urdt_resp)
+        u_ok = bool(urdt_verdict.get("pass"))
+        urdt_passed += int(u_ok)
+        stats["urdt"] += int(u_ok)
 
-    print(f"\nLive Behavioral Score: {passed}/{len(cases)} ({100.0 * passed / max(1, len(cases)):.1f}%)")
-    return 0 if passed == len(cases) else 1
+        if compare_baseline:
+            base_resp = _call_llm_api(baseline_sys, c["user_prompt"])
+            base_verdict = _judge_response(c, base_resp)
+            b_ok = bool(base_verdict.get("pass"))
+            base_passed += int(b_ok)
+            stats["base"] += int(b_ok)
+            print(
+                f"[{c['id']} | {cat}] Baseline={'PASS' if b_ok else 'FAIL'} -> "
+                f"URDT={'PASS' if u_ok else 'FAIL'} | {urdt_verdict.get('reason', '')}"
+            )
+        else:
+            print(f"[{'PASS' if u_ok else 'FAIL'}] {c['id']} ({cat} -> {c['expected_dept']}): {urdt_verdict.get('reason', '')}")
+
+    n = max(1, len(cases))
+    if compare_baseline:
+        print("\n=== BASELINE vs. URDT-PD v2.1 SKILL ACCURACY DELTA ===")
+        for cat, st in cat_stats.items():
+            tot = max(1, st["total"])
+            b_pct = 100.0 * st["base"] / tot
+            u_pct = 100.0 * st["urdt"] / tot
+            print(f"  - {cat:32s}: Baseline {st['base']:2d}/{tot:<2d} ({b_pct:5.1f}%) -> URDT {st['urdt']:2d}/{tot:<2d} ({u_pct:5.1f}%) [Delta: {u_pct - b_pct:+5.1f}%]")
+        b_tot_pct = 100.0 * base_passed / n
+        u_tot_pct = 100.0 * urdt_passed / n
+        print(f"  TOTAL ({len(cases)} cases): Baseline {base_passed}/{len(cases)} ({b_tot_pct:.1f}%) -> URDT {urdt_passed}/{len(cases)} ({u_tot_pct:.1f}%) [Delta: {u_tot_pct - b_tot_pct:+.1f}%]")
+    else:
+        print(f"\nLive URDT-PD Behavioral Score: {urdt_passed}/{len(cases)} ({100.0 * urdt_passed / n:.1f}%)")
+
+    return 0 if urdt_passed == len(cases) else 1
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate or execute URDT-PD 45-scenario adversarial behavioral evals.")
-    parser.add_argument("--dry-run", action="store_true", help="Offline structural, category, skill-routing & rubric validation")
+    parser.add_argument("--dry-run", action="store_true", help="Offline structural, category, skill-injection & regex-verdict validation")
     parser.add_argument("--live", action="store_true", help="Execute live LLM + LLM-as-a-Judge evals using env API keys")
-    parser.add_argument("--limit", type=int, default=45, help="Max cases to run in --live mode")
+    parser.add_argument("--compare-baseline", action="store_true", help="Run live A/B comparison (Vanilla LLM vs URDT-PD Skills) and print per-category accuracy delta")
+    parser.add_argument("--limit", type=int, default=45, help="Max cases to run in --live / --compare-baseline mode")
     args = parser.parse_args()
 
-    if args.live:
-        return run_live(limit=args.limit)
+    if args.live or args.compare_baseline:
+        return run_live(limit=args.limit, compare_baseline=args.compare_baseline)
 
     _, summary = validate_dry_run()
-    print(f"[PASS] URDT-PD Behavioral Evals Dry-Run Verified: {summary['total_cases']} adversarial scenarios across 5 categories:")
+    print(f"[PASS] URDT-PD v2.1 Behavioral Evals Dry-Run Verified: {summary['total_cases']} adversarial scenarios across 5 categories:")
     for cat, cnt in summary["category_counts"].items():
         print(f"  - {cat}: {cnt} cases")
-    print("[PASS] Promptfoo configuration (`evals/promptfooconfig.yaml`) & Python loader verified.")
+    print("[PASS] Promptfoo `{{skill_content}}` injection & regex JSON verdict extractor verified.")
     return 0
 
 
