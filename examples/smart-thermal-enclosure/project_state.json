@@ -1,0 +1,30 @@
+{
+  "schema_version": "2.0.0",
+  "project_name": "smart-thermal-enclosure-60w",
+  "domain_pack": "pack-thermal-systems",
+  "active_phase": "P3",
+  "user_experience_mode": "veteran_peer",
+  "gates_passed": [
+    "G1",
+    "G2"
+  ],
+  "budgets": {
+    "mass_max_kg": 1.8,
+    "mass_allocated_kg": 1.42,
+    "cost_cap_usd": 450.0,
+    "cost_allocated_usd": 318.5,
+    "power_avg_w": 60.0,
+    "power_peak_w": 72.0,
+    "runtime_target_min": null
+  },
+  "owned_assets": [
+    "NVIDIA Jetson Orin NX 16GB Module"
+  ],
+  "locked_reqs": [
+    "REQ-001: Dissipate 60.0W continuous edge compute + PoE load at 40.0C ambient while keeping case/heatsink base <= 75.0C.",
+    "REQ-002: Outer electronics chamber IP65 gasket compression maintained between 18% and 26% (0.45 mm to 0.65 mm gap squeeze on 2.50 mm silicone cord).",
+    "REQ-003: Isolated 24V industrial DIN rail input (18V-36V transients) stepped down safely to 12.0V logic rail (<20.0V max carrier limit).",
+    "REQ-004: Total prototype BOM + 25% NPI contingency <= $450.00 USD."
+  ],
+  "last_updated": "2026-12-09T09:30:00Z"
+}

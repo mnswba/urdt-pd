@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+# URDT-PD Git Pre-Commit Hook
+# Enable once per clone via: git config core.hooksPath .githooks
+set -e
+
+echo "[URDT-PD pre-commit] Running 6 deterministic Golden Evals..."
+if command -v python3 >/dev/null 2>&1; then
+  python3 evals/run_evals.py
+else
+  python evals/run_evals.py
+fi

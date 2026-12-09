@@ -1,0 +1,7 @@
+# ARCHITECTURE DECISION LOG — SMART 60W ACTIVE-COOLED EDGE ENCLOSURE (`decision_log.md`)
+
+| ADR ID | Date (UTC) | Dept | Decision | Rejected Alternatives | Physical / Cost Reason | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :---: |
+| `ADR-001` | `2026-12-09` | `Dept 3` | Use isolated external fin channel (`0.115 m^2`) with external IP68 PWM fan (`Delta AFB0612EH-WP`, `h = 32 W/m^2K`) separated from sealed IP65 PCB cavity. | Purely passive sealed `160x120x60 mm` box (`0.058 m^2`, `h = 7 W/m^2K`); open vented fan blowing dust across PCB. | `calc_convection_heatsink` proved passive box hits `196.8°C` at `60W`/`40°C` ambient (`NO-GO`); external wet-side fan achieves `63.1°C` (`+11.9°C` margin below `75°C`) while keeping electronics hermetically sealed. | `ACCEPTED` |
+| `ADR-002` | `2026-12-09` | `Dept 5` | Isolate `24V` (`18-36V`) industrial DIN rail via `MEAN WELL RSD-60G-12` (`12.0V` out) + `TPS26630` eFuse/TVS (`16 AWG` trunk). | Direct `24V` DIN bus into carrier `19V/20V-max` input jack. | `check_voltage_safety(36.0, 20.0, False)` returned `NO-GO` hardware destruction risk; `RSD-60G-12` provides `4000 VDC` isolation and `12.0V` clean rail. | `ACCEPTED` |
+| `ADR-003` | `2026-12-09` | `Dept 2` | Mount external IP67 `SMA` Wi-Fi/LTE antennas on anodized bulkhead rather than internal PCB chip antenna. | Internal `2.4/5 GHz` PCB trace antenna inside CNC `6061-T6` enclosure. | `pack-consumer-iot` Faraday-cage NO-GO rule: closed `6061-T6` aluminum housing attenuates `2.4/5 GHz` RF by `>45 dB`. | `ACCEPTED` |

@@ -1,0 +1,9 @@
+Subsystem,Part Name,Exact Model #,Qty,Unit Cost,Primary Supplier,Backup Model / Supplier,Lead Time (Days)
+Thermal,Extruded Skived Aluminum Fin Heatsink (0.115 m2 area),Wakefield-Vette OMNI-UNI-160x120x35,1,46.00,DigiKey,Alpha Novatech UB160-35B / Mouser,5
+Thermal,IP68 Dual-Ball PWM Shroud Fan (12V 60x60x25mm),Delta AFB0612EH-WP,1,24.50,Mouser,Sanyo Denki 9WP0612G401 / DigiKey,5
+Thermal,Phase-Change Thermal Interface Pad (5.0 W/mK 0.20mm),Honeywell PTM7950-40x40,1,12.00,ModDIY Taiwan,Laird Tpcm 780 / Mouser,7
+Power,Isolated 60W Wide-Input DC-DC Converter (9-36V to 12V),MEAN WELL RSD-60G-12,1,39.00,MEAN WELL Taiwan,TRACO Power TEN 60-2412WIN / Mouser,3
+Power,24V Input Automotive TVS + eFuse Surge Protection Board,TI TPS26630RGER-EVM,1,29.00,TI / DigiKey,Analog Devices LTC4368HMS-1 / Mouser,5
+Enclosure,CNC 6061-T6 Anodized Split IP65 Housing + Fan Shroud,Custom-6061-ENC-160x120-RevB,1,98.00,PCBWay CNC,JLCCNC 6061-T6 Bead-Blast,8
+Sealing & IO,Silicone 2.50mm O-Ring + IP67 M12 Power/Ethernet/SMA Bulkheads,Amphenol LTW M12X-8P-IP67-KIT,1,42.00,Mouser,Phoenix Contact SACC-M12FS-8CON / DigiKey,4
+Control & Sensing,Digital I2C/SMBus Temp & Fan Tach PWM Controller + Harness,TI TMP451AIDQFR + JST-GH-16AWG-KIT,1,28.00,DigiKey,Microchip EMC2101-R / Mouser,4

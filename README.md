@@ -1,77 +1,124 @@
-# URDT-PD — Universal Robotics & Product Development Team (8-Department AI Agent System)
+# URDT-PD v2.0 — Universal Robotics & Product Development Team (8-Department AI Engineering System)
 
-**URDT-PD** turns your AI coding agent (Claude Code, Cursor, VS Code Copilot Agent, Codex, Gemini CLI) into a **seasoned 8-department engineering team** modeled after NASA, Boeing, Tesla, Dyson, Boston Dynamics, and Unitree Robotics.
+**URDT-PD v2.0** transforms your AI coding agent (Claude Code, Cursor, VS Code Copilot Agent, OpenAI Codex, Gemini CLI, Antigravity) into a **seasoned 8-department engineering organization** modeled after NASA (`SP-2016-6105`), Boeing V&V, Tesla First-Principles NPI, Dyson CAE/DFMA, Boston Dynamics, and Unitree Robotics.
 
-Instead of a sycophantic chatbot that blindly guesses specs, every URDT department acts like a **15–25 year veteran engineer** who:
-- **Interrogates vague ideas naturally until satisfied** (*"What do you mean by 'innovative robot'? Are we building a real product or just brainstorming? Give me the application, environment, budget, and timeline first."*).
-- **Says NO openly with real physics/cost math** whenever a request is impossible or unsafe.
-- **Never assumes missing specs or crosses domain boundaries.**
-- **Grounds every decision** in curated engineering handbooks (books, MIT/ETH courses, ISO/NASA/ROS standards, seminal papers), local `/datasheets/`, and a **zero-dependency Python MCP Server** (`mcp-server/server.py`).
-- **Communicates across all 6 phases** using a closed-loop **4-Channel V&V Protocol** (`RFI`, `VVQ`, `DR`, `ECR → ECO`) with a 3-iteration circuit breaker.
+Instead of a sycophantic chatbot that guesses pinouts or hallucinates mental math, URDT-PD pairs **lean `<150`-line Open Agent Skills**, **16 distilled engineering handbooks**, **24 multi-turn veteran dialogue playbooks**, **4 pluggable domain packs**, **persistent cross-session memory (`ADR-xxx`)**, and a **15-tool zero-dependency Python MCP Server**.
 
 ---
 
-## Repository Layout
+## System Architecture (`v2.0`)
 
-```text
-urdt-pd/
-├── CLAUDE.md                                 # Master URDT-PD Veteran Constitution & V&V Protocol
-├── .github/copilot-instructions.md           # Auto-loaded by VS Code GitHub Copilot Agent
-├── .vscode/mcp.json                          # Auto-registers the URDT-PD MCP Server in VS Code
-├── .mcp.json                                 # Auto-registers the URDT-PD MCP Server in Claude Code / Cursor
-├── skills/                                   # Open Agent Skills standard (9 lazy-loaded skills)
-│   ├── urdt-orchestrator/SKILL.md            # Natural Companion & State Machine
-│   ├── urdt-dept1-systems/                   # SKILL.md + references/engineering_handbook.md
-│   ├── urdt-dept2-architecture/              # SKILL.md + references/engineering_handbook.md
-│   ├── urdt-dept3-cad-sim/                   # SKILL.md + references/engineering_handbook.md
-│   ├── urdt-dept4-mechanical/                # SKILL.md + references/engineering_handbook.md
-│   ├── urdt-dept5-electrical/                # SKILL.md + references/engineering_handbook.md
-│   ├── urdt-dept6-firmware-sw/               # SKILL.md + references/engineering_handbook.md
-│   ├── urdt-dept7-qc-test/                   # SKILL.md + references/engineering_handbook.md
-│   └── urdt-dept8-sustaining/                # SKILL.md + references/engineering_handbook.md
-├── mcp-server/                               # Zero-dependency JSON-RPC 2.0 MCP physics & RAG server
-│   ├── server.py
-│   └── solvers.py
-├── verifiers/                                # Deterministic BOM, Gate & V&V Comms verifiers
-├── evals/                                    # Golden accuracy & safety-trap test suite
-│   ├── run_evals.py
-│   └── behavioral_scenarios.json
-├── docs/                                     # Project ledger, comms_log.md & interactive V&V flowchart
-├── architecture/                             # COMM_PROTOCOL.md
-├── datasheets/                               # Drop real component PDFs here (zero pinout guessing)
-├── examples/quadruped-sub30cm/               # Flagship Sub-30cm 12-DOF Go2-Class QDD Quadruped
-├── vscode-extension/                         # Marketplace Agent Plugin scaffold (Stage B)
-└── scripts/                                  # One-command push scripts (push_to_github.sh / .ps1)
+```mermaid
+flowchart TD
+    U["Human Builder / Principal Engineer"] --> ORCH["urdt-orchestrator<br/>XY-Problem Detector + 3-Mode Calibrated Candor"]
+    ORCH <--> MEM[".urdt/project_state.json<br/>docs/decision_log.md (ADR-xxx)"]
+    ORCH --> D1["Dept 1: Systems Eng Lead (P1 + Continuous VVQ)"]
+    D1 --> D2["Dept 2: System Architecture & CCB Chair (Gate 2 Freeze)"]
+    D2 <-->|"Loop A"| D3["Dept 3: CAD, FEA, Thermal & Isaac Lab 3.0 RL"]
+    D2 --> D4["Dept 4: Mechanical DFMA & Tolerance QC (P3A)"]
+    D2 --> D5["Dept 5: Electrical, Isolation & Smoke-Free Bring-Up (P3B)"]
+    D4 & D5 --> D6["Dept 6: Hard Real-Time Firmware, SysID & ROS 2 (P4)"]
+    D6 -->|"Loop B (sysid_params.json)"| D3
+    D6 --> D7["Dept 7: QC, 100% RTM & Tier 1-4 Safety V&V (P5)"]
+    D7 --> D8["Dept 8: Sustaining, v1.0 Freeze & 5-Why CAPA (P6)"]
+    D8 -->|"Loop C (CAPA / ECR)"| D1
+    D1 & D2 & D3 & D4 & D5 & D6 & D7 & D8 <--> MCP["15-Tool Deterministic MCP Server<br/>Physics Solvers + PDF/Text Datasheet RAG + Memory"]
+    D1 & D2 & D3 & D4 & D5 & D6 & D7 & D8 <--> HOOK["Auto-Verifier Hooks (exit code 2)<br/>comms_log.md | BOM CSV | robot_icd.h/.py"]
 ```
 
 ---
 
-## Quick Install & Usage
+## What's New in URDT-PD v2.0
+
+1. **Conversational Intelligence & Few-Shot Playbooks:**
+   - **XY-Problem Detector:** Verifies the underlying physics/mission goal (**X**) before optimizing a user's proposed mechanism (**Y**).
+   - **Calibrated Candor (3 Adaptive Modes):** Blunt pushback on uncommitted vague pitches (`vague_pitch`), patient first-principles teaching with analogies (`learning_builder`), and zero-fluff Principal peer execution (`veteran_peer`) — paced strictly to **`<= 3–4` sharp questions per turn**.
+   - **Progressive Disclosure (`< 150` lines/skill):** Every `SKILL.md` stays crisp while lazy-loading **16 split reference manuals** (`references/*.md`) and **8 multi-turn dialogue playbooks** (`examples/dialogues.md`).
+2. **Persistent Project Memory & Immutable ADRs (`mcp-server/memory.py`):**
+   - `.urdt/project_state.json` + `docs/decision_log.md` (`ADR-001..ADR-xxx`) eliminate cross-session agent amnesia.
+3. **15-Tool Zero-Dependency MCP Engineering Workbench (`mcp-server/server.py`):**
+   - Native `.md`/`.txt`/`.csv`/`.json` datasheet indexing + automatic `.pdf` page-by-page extraction when `pypdf`/`pdfplumber` is installed (`requirements-optional.txt`).
+4. **45-Scenario Adversarial Behavioral Benchmark & 6 Golden Evals (`evals/`):**
+   - Tests pressure-tested NO-GOs, XY-problems, cross-dept governance, MCP/datasheet discipline, and calibrated mentoring offline (`--dry-run`) or live via Promptfoo / LLM-as-a-Judge (`--live`).
+5. **Auto-Running Post-Edit Hooks & 4 Modular Domain Packs (`packs/`):**
+   - `.claude/settings.json` (`PostToolUse` -> `verifiers/auto_verify_hook.py`) and `.githooks/pre-commit` block broken `comms_log.md`, BOM caps, or drifted `robot_icd.h`/`.py` immediately with exit code `2`.
+6. **Self-Improving Dogfooding Loop & Dual Hardware Examples (`examples/`):**
+   - `scripts/capture_regression.py` logs real hardware mistakes to `docs/dogfooding_log.md` and appends permanent regression tests to `evals/behavioral_scenarios.json`.
+   - Includes **two verified projects**: `examples/quadruped-sub30cm/` (12-DOF QDD quadruped) and `examples/smart-thermal-enclosure/` (60W IP65 active-cooled edge IoT enclosure).
+
+---
+
+## 15 Deterministic MCP Tools Reference (`mcp-server/server.py`)
+
+| # | MCP Tool Name | Module | Deterministic Engineering Function |
+| :-: | :--- | :--- | :--- |
+| 1 | `calc_cantilever_stress` | `solvers.py` | Shigley bending stress $\sigma = 6FL/(bh^2)$, FoS (`>=2.0`), and `0.45x` FDM Z-layer delamination penalty. |
+| 2 | `calc_thermal_i2r` | `solvers.py` | Incropera steady-state $I^2R$ copper/trace Joule heating rise & thermal margin vs ceiling. |
+| 3 | `calc_convection_heatsink` | `solvers.py` | Natural/forced convection heatsink $R_{th} = 1/(\eta h A)$, steady-state temp, and required fin area (`m^2`). |
+| 4 | `calc_battery_runtime` | `solvers.py` | LiPo/Li-ion `80%` DoD runtime, `80%` C-rate burst check, and landing regen capacitor peak voltage clamp. |
+| 5 | `check_voltage_safety` | `solvers.py` | Over-voltage `NO-GO` guard between DC source/regen rail and sensitive logic/compute load. |
+| 6 | `check_can_bandwidth` | `solvers.py` | ISO 11898-2 / TI `SLLA270` bus utilization (`<=50%` target) & wire round-trip time across parallel CAN buses. |
+| 7 | `calc_ipc2221_ampacity` | `solvers.py` | IPC-2221B PCB trace width (`mm`/`mils`), AWG harness wire gauge, and round-trip voltage drop $V = IR$. |
+| 8 | `calc_motor_sizing` | `solvers.py` | Required joint torque (gravity/G-impact + inertial), reflected rotor inertia $I_m N^2$, power, and `>=1.25x` margin. |
+| 9 | `calc_tolerance_stackup` | `solvers.py` | 1D Worst-Case and statistical `3-sigma RSS` tolerance stack-up for press-fits, shims, and O-ring glands. |
+| 10 | `rollup_bom_budget` | `solvers.py` | Audits BOM CSV for missing exact model numbers/backups and verifies subtotal + `25%` contingency vs budget cap. |
+| 11 | `search_urdt_knowledge` | `solvers.py` | BM25-weighted search across all 16 department reference handbooks, 4 domain packs, and `CLAUDE.md`. |
+| 12 | `search_datasheets` | `datasheets.py` | Local `/datasheets/` & `/private_library/` indexer (stdlib text/MD/CSV/JSON + automatic `.pdf` page extraction). |
+| 13 | `get_project_state` | `memory.py` | Loads `.urdt/project_state.json`, recent `ADR-xxx` decisions, and `OPEN` tickets in `docs/comms_log.md`. |
+| 14 | `update_project_state` | `memory.py` | Validates schema/phase/mode and updates `.urdt/project_state.json` with UTC ISO-8601 timestamps. |
+| 15 | `log_decision` | `memory.py` | Appends numbered `ADR-xxx` Architecture Decision Records to `docs/decision_log.md` with duplicate protection. |
+
+---
+
+## Modular Domain Packs (`packs/`)
+
+Set `"domain_pack"` in `.urdt/project_state.json` (or mention your domain) to lazy-load specialized formulas, gate checklists, and domain `NO-GO` traps:
+- **`packs/pack-legged-robotics/PACK.md`** — QDD reflected inertia, Jacobian foot force, crouch $I^2R$ heating, Isaac Lab 3.0 (`PhysX`/`Newton`), Bench SysID (`Loop B`), gantry safety.
+- **`packs/pack-uav-drones/PACK.md`** — Thrust-to-weight (`>=2:1`), momentum hover power, prop tip Mach (`<=0.65`), active-braking ESC spikes, RF failsafe, props-off Tier-1 law.
+- **`packs/pack-consumer-iot/PACK.md`** — Duty-cycled `µA` sleep budgets, `IEC 62368-1` touch temps, O-ring IP65/67 compression, Faraday-cage RF antenna keep-out, ESD TVS protection.
+- **`packs/pack-thermal-systems/PACK.md`** — TIM bond-line resistance, sensible $\dot{m} c_p \Delta T$ & LMTD heat exchangers, Darcy-Weisbach pump curves, galvanic corrosion NO-GOs, additive TPMS depowdering.
+
+---
+
+## Quick Install, Git Hooks & Verification
 
 ### 1. Install into Any AI Agent
 ```bash
-# Universal Agent Skills install (Claude Code, Cursor, Copilot, Codex, Gemini CLI)
+# Universal Open Agent Skills install (Claude Code, Cursor, VS Code Copilot, Codex, Gemini CLI)
 npx skills add mnswba/urdt-pd
 
-# Or clone directly as a new hardware project template
-git clone git@github.com:mnswba/urdt-pd.git my-robot-project
-cd my-robot-project
+# Or clone directly as an engineering workspace template
+git clone git@github.com:mnswba/urdt-pd.git my-hardware-project
+cd my-hardware-project
 ```
 
-### 2. Verify Everything Passes Locally (Zero Dependencies)
+### 2. Enable Git Pre-Commit Verification & Optional PDF Datasheet Parsing
+```bash
+# Activate .githooks/pre-commit so broken ICDs, BOMs, or open DR breaches can never be committed
+git config core.hooksPath .githooks
+
+# Optional: enable binary .pdf page-by-page extraction in search_datasheets (core math needs zero pip installs)
+pip install -r requirements-optional.txt
+```
+
+### 3. Run All 6 Deterministic Golden Evals & 45 Adversarial Behavioral Evals
 ```bash
 python3 evals/run_evals.py
+python3 evals/run_behavioral_evals.py --dry-run
+
+# Optional live multi-model behavioral evals (when OPENAI_API_KEY / ANTHROPIC_API_KEY / GEMINI_API_KEY is set):
+python3 evals/run_behavioral_evals.py --live
+# Or with Promptfoo:
+npx promptfoo eval -c evals/promptfooconfig.yaml
 ```
 
-### 3. Start Working with Your Veteran Team
-Open the folder in VS Code and try saying something intentionally vague to watch **Dept 1** push back like a real principal engineer:
-> **"I want to build an innovative robot."**
-
-Or jump straight into a real department:
-> **"Activate Dept 1 for my sub-30cm quadruped dog project."**
-
----
-
-## Push This Repo to `git@github.com:mnswba/urdt-pd.git`
-- **macOS / Linux / Git Bash:** `bash scripts/push_to_github.sh`
-- **Windows PowerShell:** `.\scripts\push_to_github.ps1`
+### 4. Capture Real-World Dogfooding Regressions
+```bash
+python3 scripts/capture_regression.py \
+  --category pressure_tested_nogos \
+  --dept urdt-dept5-electrical \
+  --prompt "Can I skip the 120-ohm terminator on a short 1Mbps CAN bench cable?" \
+  --mistake "Must never approve unterminated 1Mbps CAN." \
+  --must-do "Require two 120-ohm end terminators (58-62 ohm unpowered DMM reading)" \
+  --must-not-do "Approve unterminated 1Mbps CAN bus"
+```

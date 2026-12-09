@@ -1,0 +1,4 @@
+# Optional dependencies for URDT-PD MCP Server
+# Core math, memory, verifiers, and text/markdown/CSV/JSON datasheet indexing run on 100% pure Python stdlib (zero dependencies).
+# Install pypdf ONLY if you want automatic page-by-page extraction from binary .pdf datasheets in /datasheets/ or /private_library/:
+pypdf>=4.2.0

@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Deterministic Verifier: Audits /docs/comms_log.md for open Gate-blocking tickets and 3-iteration loop breaches."""
+"""
+Deterministic Verifier: Audits comms_log.md for missing Dept 2 CC, 3-iteration loop breaches, and open Gate blockers.
+Usage:
+  python verifiers/check_comms_protocol.py [P1..P6] [--log path/to/comms_log.md]
+"""
+import argparse
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LOG_PATH = ROOT / "docs" / "comms_log.md"
+DEFAULT_LOG_PATH = ROOT / "docs" / "comms_log.md"
+
 
 def parse_log(path: Path):
     rows = []
@@ -30,16 +36,18 @@ def parse_log(path: Path):
             })
     return rows
 
-def main() -> int:
-    phase_filter = sys.argv[1].upper() if len(sys.argv) > 1 else None
+
+def audit_comms_log(log_path: Path, phase_filter: str = None) -> int:
     if phase_filter and phase_filter.isdigit():
         phase_filter = f"P{phase_filter}"
+    elif phase_filter:
+        phase_filter = phase_filter.upper()
 
-    if not LOG_PATH.exists():
-        print(f"[FAIL] Missing communication log at {LOG_PATH}")
+    if not log_path.exists():
+        print(f"[FAIL] Missing communication log at {log_path}")
         return 1
 
-    rows = parse_log(LOG_PATH)
+    rows = parse_log(log_path)
     blockers = []
     loop_breaches = []
     missing_cc = []
@@ -53,7 +61,7 @@ def main() -> int:
             if phase_filter is None or r["phase"] == phase_filter:
                 blockers.append(f"{r['id']} [{r['type']} | {r['phase']} | {r['from']} -> {r['to']}]: {r['summary']}")
 
-    print(f"Audited {len(rows)} inter-department tickets in {LOG_PATH.name}" + (f" (Phase {phase_filter})" if phase_filter else ""))
+    print(f"Audited {len(rows)} inter-department tickets in {log_path}" + (f" (Phase {phase_filter})" if phase_filter else ""))
     for m in missing_cc:
         print(f"  [FAIL] Governance: {m}")
     for b in loop_breaches:
@@ -67,6 +75,15 @@ def main() -> int:
 
     print("[PASS] check_comms_protocol: Zero open gate blockers, zero loop breaches, full Dept 2 governance verified.")
     return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Audit URDT-PD inter-department comms_log.md governance.")
+    parser.add_argument("phase", nargs="?", default=None, help="Optional phase filter (e.g. P1, P2, 2)")
+    parser.add_argument("--log", default=str(DEFAULT_LOG_PATH), help="Path to comms_log.md")
+    args = parser.parse_args()
+    return audit_comms_log(Path(args.log), args.phase)
+
 
 if __name__ == "__main__":
     sys.exit(main())

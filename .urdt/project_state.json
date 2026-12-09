@@ -1,0 +1,20 @@
+{
+  "schema_version": "2.0.0",
+  "project_name": "uninitialized-urdt-project",
+  "domain_pack": "none",
+  "active_phase": "P1",
+  "user_experience_mode": "adaptive",
+  "gates_passed": [],
+  "budgets": {
+    "mass_max_kg": null,
+    "mass_allocated_kg": null,
+    "cost_cap_usd": null,
+    "cost_allocated_usd": null,
+    "power_avg_w": null,
+    "power_peak_w": null,
+    "runtime_target_min": null
+  },
+  "owned_assets": [],
+  "locked_reqs": [],
+  "last_updated": "2026-12-09T00:00:00Z"
+}

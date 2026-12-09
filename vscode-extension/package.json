@@ -1,8 +1,8 @@
 {
   "name": "urdt-pd-agent",
-  "displayName": "URDT-PD: 8-Department Engineering Companion",
-  "description": "Turns your AI coding agent into a veteran 8-department robotics & product development engineering team (NASA/Tesla/Boston Dynamics discipline) with MCP physics solvers and closed-loop V&V.",
-  "version": "0.1.0",
+  "displayName": "URDT-PD v2.0: 8-Department Engineering Companion",
+  "description": "Turns your AI coding agent into a veteran 8-department robotics & hardware engineering team (NASA/Tesla/Dyson/Boston Dynamics discipline) with 15 MCP physics/memory/datasheet tools, 4 modular domain packs, auto-verifiers, and 45 adversarial evals.",
+  "version": "0.2.0",
   "publisher": "mnswba",
   "engines": {
     "vscode": "^1.99.0"
@@ -10,8 +10,19 @@
   "categories": [
     "AI",
     "Machine Learning",
+    "Programming Languages",
     "Education",
     "Other"
+  ],
+  "keywords": [
+    "robotics",
+    "systems-engineering",
+    "mcp",
+    "agent-skills",
+    "isaac-lab",
+    "hardware",
+    "cad",
+    "embedded"
   ],
   "repository": {
     "type": "git",
@@ -22,7 +33,7 @@
     "mcpServerDefinitionProviders": [
       {
         "id": "urdt-pd.mcpProvider",
-        "label": "URDT-PD Engineering Solvers & Knowledge"
+        "label": "URDT-PD v2.0 Engineering Solvers, Memory & Datasheet RAG (15 Tools)"
       }
     ]
   }
