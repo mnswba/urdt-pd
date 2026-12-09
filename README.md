@@ -156,15 +156,15 @@ python3 scripts/capture_regression.py \
 
 ## Install & Run the VS Code Extension UI (`F5` / `.vsix` / Marketplace)
 
-`vscode-extension/` contains the standalone **URDT-PD Engineering Cockpit** VS Code Extension (`urdt-pd-agent v0.3.0`), contributing an Activity Bar Cockpit Webview (`P1 -> P6` gate stepper, BOM/mass meters, 1-click 8-engineer chat cards, Quick Intake form, live `comms_log.md` / `decision_log.md` watcher) and an automatic cross-OS `McpServerDefinitionProvider` bundling all 15 MCP tools.
+`vscode-extension/` contains the standalone **URDT-PD** VS Code Extension (`mnswba.urdt-pd v0.3.0`), contributing an Activity Bar Cockpit Webview (`P1 -> P6` gate stepper, BOM/mass meters, 1-click 8-engineer chat cards, Quick Intake form, live `comms_log.md` / `decision_log.md` watcher) and an automatic cross-OS `McpServerDefinitionProvider` bundling all 15 MCP tools.
 
 ```bash
 cd vscode-extension
 npm install
-npm run package          # Bundles assets, typechecks, runs esbuild, and builds urdt-pd-agent-0.3.0.vsix
+npm run package          # Bundles assets, typechecks, runs esbuild, and builds urdt-pd-0.3.0.vsix
 
 # Install the local VSIX directly into VS Code:
-code --install-extension urdt-pd-agent-0.3.0.vsix
+code --install-extension urdt-pd-0.3.0.vsix
 ```
 
 - **Debug in VS Code (`F5`):** Open `vscode-extension/` in VS Code, run `npm run bundle-assets && npm run compile`, and press **`F5`** to launch an Extension Development Host with the **URDT-PD Team** icon active in the Activity Bar.

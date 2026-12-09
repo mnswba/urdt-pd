@@ -1,6 +1,6 @@
 {
-  "name": "urdt-pd-agent",
-  "displayName": "URDT-PD v2.2: 8-Engineer Product Development Team",
+  "name": "urdt-pd",
+  "displayName": "URDT-PD",
   "description": "United Research Design Team · Product Development: 8 named veteran engineers (ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, Dr. DU) with an interactive Engineering Cockpit, 15 MCP physics/memory/datasheet tools, and 4 domain packs.",
   "version": "0.3.0",
   "publisher": "mnswba",
@@ -113,6 +113,7 @@
     "compile": "npm run typecheck && node esbuild.js",
     "watch": "node esbuild.js --watch",
     "package": "npm run bundle-assets && npm run compile && npx @vscode/vsce package --no-dependencies",
+    "publish:vscode": "npm run bundle-assets && npm run compile && npx @vscode/vsce publish --no-dependencies",
     "test": "npm run compile"
   },
   "devDependencies": {
