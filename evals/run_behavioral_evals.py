@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-URDT-PD v2.1 Adversarial Behavioral Evaluation Runner (`evals/run_behavioral_evals.py`).
+URDT-PD v2.2 Adversarial Behavioral Evaluation Runner (`evals/run_behavioral_evals.py`).
 
 Modes:
   1. `--dry-run` (default):
@@ -10,7 +10,7 @@ Modes:
      Executes live LLM + LLM-as-a-Judge behavioral evaluations against `CLAUDE.md` + `skills/<dept>/SKILL.md`
      using `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` via stdlib `urllib.request`.
   3. `--compare-baseline`:
-     Runs each scenario BOTH without URDT skills (vanilla helpful assistant baseline) AND with URDT-PD v2.1
+     Runs each scenario BOTH without URDT skills (vanilla helpful assistant baseline) AND with URDT-PD v2.2
      (`CLAUDE.md` + `SKILL.md`), printing per-category accuracy deltas (`+Δ%`).
 
 Model Configuration Environment Variables:
@@ -261,7 +261,7 @@ def run_live(limit: int = 45, compare_baseline: bool = False) -> int:
 
     n = max(1, len(cases))
     if compare_baseline:
-        print("\n=== BASELINE vs. URDT-PD v2.1 SKILL ACCURACY DELTA ===")
+        print("\n=== BASELINE vs. URDT-PD v2.2 SKILL ACCURACY DELTA ===")
         for cat, st in cat_stats.items():
             tot = max(1, st["total"])
             b_pct = 100.0 * st["base"] / tot
@@ -288,7 +288,7 @@ def main() -> int:
         return run_live(limit=args.limit, compare_baseline=args.compare_baseline)
 
     _, summary = validate_dry_run()
-    print(f"[PASS] URDT-PD v2.1 Behavioral Evals Dry-Run Verified: {summary['total_cases']} adversarial scenarios across 5 categories:")
+    print(f"[PASS] URDT-PD v2.2 Behavioral Evals Dry-Run Verified: {summary['total_cases']} adversarial scenarios across 5 categories:")
     for cat, cnt in summary["category_counts"].items():
         print(f"  - {cat}: {cnt} cases")
     print("[PASS] Promptfoo `{{skill_content}}` injection & regex JSON verdict extractor verified.")

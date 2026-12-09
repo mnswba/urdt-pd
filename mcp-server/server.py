@@ -300,7 +300,7 @@ def handle_request(req: dict):
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "urdt-pd-mcp-server", "version": "2.1.0"},
+                "serverInfo": {"name": "urdt-pd-mcp-server", "version": "2.2.0"},
             },
         }
     if method == "notifications/initialized":

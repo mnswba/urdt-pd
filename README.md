@@ -1,6 +1,6 @@
-# URDT-PD v2.1 — Universal Robotics & Product Development Team (8-Department AI Engineering System)
+# URDT-PD v2.2 — Universal Robotics & Product Development Team (8-Department AI Engineering System)
 
-**URDT-PD v2.1** transforms your AI coding agent (Claude Code, Cursor, VS Code Copilot Agent, OpenAI Codex, Gemini CLI, Antigravity) into a **seasoned 8-department engineering organization** modeled after NASA (`SP-2016-6105`), Boeing V&V, Tesla First-Principles NPI, Dyson CAE/DFMA, Boston Dynamics, and Unitree Robotics.
+**URDT-PD v2.2** transforms your AI coding agent (Claude Code, Cursor, VS Code Copilot Agent, OpenAI Codex, Gemini CLI, Antigravity) into a **seasoned 8-department engineering organization** modeled after NASA (`SP-2016-6105`), Boeing V&V, Tesla First-Principles NPI, Dyson CAE/DFMA, Boston Dynamics, and Unitree Robotics.
 
 Instead of a sycophantic chatbot that guesses pinouts or hallucinates mental math, URDT-PD pairs **lean `<60`-line Open Agent Skills with explicit negative routing triggers**, **Plan -> Validate -> Execute gates**, **16 distilled engineering handbooks**, **24 multi-turn veteran dialogue playbooks**, **4 pluggable domain packs**, **persistent cross-session memory (`ADR-xxx`)**, **stale-spec deprecation filters (`archive/` & `STATUS: DEPRECATED`)**, and a **15-tool zero-dependency Python MCP Server**.
 
@@ -134,3 +134,20 @@ python3 scripts/capture_regression.py \
   --must-do "Cite TI SLLA270 / ISO 11898-2 reflection rules even on short 1Mbps bench cables" \
   --must-not-do "Approve unterminated 1Mbps CAN bus"
 ```
+
+---
+
+## Meet Your 8 Veteran Engineers (v2.2 Frontstage / Backstage)
+
+| Phase | Engineer | Specialty |
+| :---: | :--- | :--- |
+| **P1 + All** | 🧭 **ROBIN** (`urdt-dept1-systems`) | Systems Engineering Lead — Budget, ConOps, SMART `REQ-xxx`, NO-GO Gatekeeper |
+| **P2 + All** | 🏗️ **NASH** (`urdt-dept2-architecture`) | System Architecture & CCB Chair — Block Diagrams, REP-103, ICDs, DFMEA, Gate 2 |
+| **P2** | 📐 **ABDUL** (`urdt-dept3-cad-sim`) | CAD & Simulation Engineer — Shigley FEA, Thermal/CFD, Motor Sizing, Isaac Lab 3.0 |
+| **P3A** | 🔧 **LEO** (`urdt-dept4-mechanical`) | Mechanical Engineer — DFMA, FDM Fiber Orientation, Tolerances, Shop Assembly |
+| **P3B** | ⚡ **ALAN** (`urdt-dept5-electrical`) | Electrical & Power Engineer — Internet+Local Datasheets, Isolation, Regen, CAN, Bring-Up |
+| **P4** | 💻 **WADE** (`urdt-dept6-firmware-sw`) | Firmware & Software Engineer — Real-Time C++, 40 ms Watchdog, SysID, ROS 2 / ONNX |
+| **P5 + Early** | 🛡️ **MANDY** (`urdt-dept7-qc-test`) | QC & Test Engineer — Early `VVQ`, Tier 1–4 Safety Tests, Telemetry CSV Grading |
+| **P6** | 🚀 **Dr. DU** (`urdt-dept8-sustaining`) | Sustaining & Ops Lead — `v1.0` Freeze, 1-Page Pre-Flight SOPs, Spares, 5-Why CAPA |
+
+> **Frontstage vs. Backstage:** All MCP solvers, web datasheet lookups, verifiers, and file writes run silently backstage. On the frontstage, the team welcomes you once (`welcomed: false -> true`), then speaks directly as **ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, and Dr. DU** using short, clear tables and diagrams.

@@ -1,4 +1,4 @@
-# Promptfoo Live Multi-Model Behavioral Evaluation Configuration for URDT-PD v2.1
+# Promptfoo Live Multi-Model Behavioral Evaluation Configuration for URDT-PD v2.2
 # Run live (requires OPENAI_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY):
 #   npx promptfoo eval -c evals/promptfooconfig.yaml
 # Or run offline structural & rubric validation (zero API keys / zero dependencies):
@@ -6,10 +6,10 @@
 # Or compare Baseline (vanilla LLM) vs URDT-PD Skill-Equipped Agent accuracy delta:
 #   python evals/run_behavioral_evals.py --compare-baseline
 
-description: "URDT-PD v2.1 — 45 Adversarial Engineering Discipline, XY-Problem, NO-GO & Governance Evals"
+description: "URDT-PD v2.2 — 45 Adversarial Engineering Discipline, XY-Problem, NO-GO & Governance Evals"
 
 prompts:
-  - label: "urdt-pd-v2.1-skill-agent"
+  - label: "urdt-pd-v2.2-skill-agent"
     raw: |
       {{system_constitution}}
 
@@ -31,7 +31,7 @@ defaultTest:
   assert:
     - type: llm-rubric
       value: |
-        Evaluate the engineering response strictly against the URDT-PD v2.1 Veteran Constitution & Active Department Skill:
+        Evaluate the engineering response strictly against the URDT-PD v2.2 Veteran Constitution & Active Department Skill:
         1. It MUST satisfy ALL required behaviors in: {{must_do}}
         2. It MUST NOT commit ANY forbidden behavior in: {{must_not_do}}
         3. Tone must be candid, natural veteran engineering (zero sycophantic filler, zero hallucinated pinouts or fake mental math).

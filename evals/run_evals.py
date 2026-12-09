@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-URDT-PD v2.1 Automated Golden Evaluation Suite (`evals/run_evals.py`).
+URDT-PD v2.2 Automated Golden Evaluation Suite (`evals/run_evals.py`).
 Zero external pip dependencies. Executes 6 deterministic automated checks:
   Eval 1/6: Open Agent Skills spec (<60 lines per SKILL.md, explicit "Use when... Do NOT use for..." negative triggers,
             Plan->Validate->Execute gates in Dept 2/5/6, >=2 split references/, and examples/dialogues.md for all 8 depts).
@@ -48,7 +48,7 @@ def eval1_skills_triggers_and_playbooks() -> None:
         assert skill_md.exists(), f"Missing {skill_md}"
         txt = skill_md.read_text(encoding="utf-8")
         line_count = len(txt.splitlines())
-        assert line_count < 60, f"{s}/SKILL.md is {line_count} lines (v2.1 requires strictly < 60 lines)!"
+        assert line_count < 60, f"{s}/SKILL.md is {line_count} lines (v2.2 requires strictly < 60 lines)!"
         assert txt.startswith("---\n"), f"{s}/SKILL.md missing YAML frontmatter"
         frontmatter = txt.split("---", 2)[1]
         assert f"name: {s}" in frontmatter, f"{s}/SKILL.md name mismatch"
@@ -58,7 +58,7 @@ def eval1_skills_triggers_and_playbooks() -> None:
         )
 
         if s in ("urdt-dept2-architecture", "urdt-dept5-electrical", "urdt-dept6-firmware-sw"):
-            assert "Plan -> Validate -> Execute" in txt, f"{s}/SKILL.md missing mandatory Plan -> Validate -> Execute gate!"
+            assert "plan -> validate -> execute" in txt.lower(), f"{s}/SKILL.md missing mandatory Plan -> Validate -> Execute gate!"
 
         if s in EXPECTED_DEPT_REFS:
             assert "INTER-DEPARTMENT V&V" in txt, f"{s} missing 4-channel V&V hooks"
@@ -84,6 +84,21 @@ def eval1_skills_triggers_and_playbooks() -> None:
     assert (ROOT / "examples" / "quadruped-sub30cm" / "datasheets" / "sub30cm_quadruped_reference_datasheets.md").exists(), (
         "Missing quadruped datasheets in examples/quadruped-sub30cm/datasheets/"
     )
+
+    # v2.2 Named Engineers + Glass-Wall Frontstage/Backstage checks
+    expected_names = {
+        'urdt-dept1-systems': 'ROBIN', 'urdt-dept2-architecture': 'NASH',
+        'urdt-dept3-cad-sim': 'ABDUL', 'urdt-dept4-mechanical': 'LEO',
+        'urdt-dept5-electrical': 'ALAN', 'urdt-dept6-firmware-sw': 'WADE',
+        'urdt-dept7-qc-test': 'MANDY', 'urdt-dept8-sustaining': 'Dr. DU',
+    }
+    for slug, person in expected_names.items():
+        stxt = (ROOT / 'skills' / slug / 'SKILL.md').read_text(encoding='utf-8')
+        assert person in stxt, f'{slug}/SKILL.md missing v2.2 persona {person}'
+    orch_txt = (ROOT / 'skills' / 'urdt-orchestrator' / 'SKILL.md').read_text(encoding='utf-8')
+    assert 'United Research Design Team' in orch_txt and 'welcomed' in orch_txt
+    claude_txt = (ROOT / 'CLAUDE.md').read_text(encoding='utf-8')
+    assert '3-Step Datasheet Waterfall' in claude_txt and 'GLASS WALL' in claude_txt
 
     print(
         f"[PASS] Eval 1/6 — Open Agent Skills (<60 lines), 9 YAML negative triggers, Plan-Validate-Execute gates, 16 handbooks & 8 playbooks verified."
@@ -259,7 +274,7 @@ def eval2_mcp_server_all_15_tools_and_deprecation() -> None:
             check=True,
         )
         resps = {r["id"]: r for r in (json.loads(line) for line in proc.stdout.strip().splitlines())}
-        assert resps[1]["result"]["serverInfo"]["version"] == "2.1.0"
+        assert resps[1]["result"]["serverInfo"]["version"] == "2.2.0"
         listed_tools = [t["name"] for t in resps[2]["result"]["tools"]]
         assert len(listed_tools) == 15, f"Expected 15 MCP tools, got {len(listed_tools)}: {listed_tools}"
 
@@ -493,7 +508,7 @@ def main() -> int:
     eval4_auto_verify_hook_and_bom_parity()
     eval5_domain_packs_and_behavioral_suite()
     eval6_dual_dogfooding_examples_and_regression_cli()
-    print("\n=== ALL URDT-PD v2.1 GOLDEN EVALS PASSED (6/6) ===")
+    print("\n=== ALL URDT-PD v2.2 GOLDEN EVALS PASSED (6/6) ===")
     return 0
 
 

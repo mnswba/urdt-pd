@@ -1,5 +1,5 @@
 """
-URDT-PD v2.0 Persistent Project Memory & Architecture Decision Record (ADR) Tools.
+URDT-PD v2.2 Persistent Project Memory & Architecture Decision Record (ADR) Tools.
 Zero third-party dependencies. Eliminates cross-session agent amnesia.
 """
 import json
@@ -14,9 +14,11 @@ VALID_PHASES = {"P1", "P2", "P3", "P3A", "P3B", "P4", "P5", "P6"}
 VALID_MODES = {"adaptive", "vague_pitch", "learning_builder", "veteran_peer"}
 
 DEFAULT_STATE: Dict[str, Any] = {
-    "schema_version": "2.0.0",
+    "schema_version": "2.2.0",
     "project_name": "uninitialized-urdt-project",
     "domain_pack": "none",
+    "welcomed": False,
+    "active_engineer": "ROBIN",
     "active_phase": "P1",
     "user_experience_mode": "adaptive",
     "gates_passed": [],
@@ -125,7 +127,7 @@ def get_project_state(workspace_dir: Optional[str] = None, max_decisions: int = 
         "project_state": state,
         "recent_decisions": recent_adrs,
         "open_comms_tickets": open_tickets,
-        "citation": "URDT-PD v2.0 Persistent Memory Contract (CLAUDE.md §1)",
+        "citation": "URDT-PD v2.2 Persistent Memory Contract (CLAUDE.md §1)",
     }
 
 
@@ -177,6 +179,10 @@ def update_project_state(
                 if bv is not None and not isinstance(bv, (int, float)):
                     return {"ok": False, "status": "FAIL", "error": f"Budget field '{bk}' must be numeric or null."}
                 budgets[bk] = bv
+        elif k == "welcomed":
+            if not isinstance(v, bool):
+                return {"ok": False, "status": "FAIL", "error": "Field welcomed must be boolean."}
+            state[k] = v
         elif k == "active_phase":
             state[k] = str(v).upper()
         elif k in ("gates_passed", "owned_assets", "locked_reqs"):
@@ -193,7 +199,7 @@ def update_project_state(
         "status": "PASS",
         "state_file": str(state_path),
         "project_state": state,
-        "citation": "URDT-PD v2.0 Persistent Memory Contract (.urdt/project_state.json)",
+        "citation": "URDT-PD v2.2 Persistent Memory Contract (.urdt/project_state.json)",
     }
 
 
@@ -257,5 +263,5 @@ def log_decision(
         "adr_id": norm_id,
         "date": date_str,
         "decision_log": str(dec_path),
-        "citation": "URDT-PD v2.0 ADR Governance (docs/decision_log.md)",
+        "citation": "URDT-PD v2.2 ADR Governance (docs/decision_log.md)",
     }
