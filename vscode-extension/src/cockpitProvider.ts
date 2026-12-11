@@ -208,7 +208,9 @@ export class UrdtCockpitProvider implements vscode.WebviewViewProvider {
           const provider = isProviderId(msg.provider) ? msg.provider : "vscode-lm";
           const base = String(msg.ollamaBaseUrl || this.deps.auth.getConnection().ollamaBaseUrl);
           try {
-            const models = await detectModels(provider, base);
+            const typedKey = typeof msg.apiKey === "string" ? msg.apiKey.trim() : "";
+            const key = typedKey || (await this.deps.auth.getApiKey(provider));
+            const models = await detectModels(provider, base, key);
             this.post({ type: "models", provider, models, error: models.length ? "" : "No models found." });
           } catch (err) {
             this.post({ type: "models", provider, models: [], error: err instanceof Error ? err.message : String(err) });

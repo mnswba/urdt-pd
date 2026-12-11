@@ -158,7 +158,7 @@
         "urdt-pd.aiModel": {
           "type": "string",
           "default": "",
-          "description": "Model id for the selected provider (e.g. gemini-2.5-flash, claude-sonnet-4-5, gpt-4o, openrouter/auto, llama3.1). Empty = provider default."
+          "description": "Model id for the selected provider (e.g. claude-opus-5-5, gpt-6.2-sol, gemini-4-neon, openrouter/auto, or any Ollama model). Use 'Detect Models' to list what your account currently offers. Empty = provider default."
         },
         "urdt-pd.ollamaBaseUrl": {
           "type": "string",

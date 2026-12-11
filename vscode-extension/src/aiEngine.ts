@@ -285,7 +285,7 @@ async function callGemini(key: string, model: string, system: string, messages: 
     body: {
       systemInstruction: { parts: [{ text: system }] },
       contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-      generationConfig: { temperature: 0.3, maxOutputTokens: 8192 },
+      generationConfig: { maxOutputTokens: 32000 },
     },
   });
   const cands = (data.candidates as Array<{ content?: { parts?: Array<{ text?: string }> } }>) || [];
@@ -293,9 +293,10 @@ async function callGemini(key: string, model: string, system: string, messages: 
 }
 
 async function callAnthropic(key: string, model: string, system: string, messages: LlmMessage[]): Promise<string> {
+  // Claude 5.x runs adaptive thinking by default: no `temperature`, and leave output headroom for thinking.
   const data = await fetchJson("https://api.anthropic.com/v1/messages", {
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
-    body: { model, system, max_tokens: 4096, temperature: 0.3, messages },
+    body: { model, system, max_tokens: 32000, messages },
   });
   const blocks = (data.content as Array<{ type?: string; text?: string }>) || [];
   return blocks.filter((b) => b.type === "text").map((b) => b.text || "").join("");
@@ -309,9 +310,10 @@ async function callOpenAiCompatible(
   messages: LlmMessage[],
   extraHeaders: Record<string, string> = {}
 ): Promise<string> {
+  // GPT-6.x reasoning models (and Claude via OpenRouter) do not accept `temperature`; use provider defaults.
   const data = await fetchJson(url, {
     headers: { Authorization: `Bearer ${key}`, ...extraHeaders },
-    body: { model, temperature: 0.3, messages: [{ role: "system", content: system }, ...messages] },
+    body: { model, messages: [{ role: "system", content: system }, ...messages] },
   });
   const choices = (data.choices as Array<{ message?: { content?: string } }>) || [];
   return choices[0]?.message?.content || "";
@@ -363,8 +365,14 @@ export async function callModel(
   }
 }
 
-/** Lists models for the Detect Models button (Ollama /api/tags, VS Code LM catalog, or suggestions). */
-export async function detectModels(provider: ProviderId, ollamaBaseUrl: string): Promise<string[]> {
+/** Non-chat OpenAI model families excluded from the live chat model list. */
+const OPENAI_NON_CHAT = /(image|realtime|transcribe|tts|audio|embedding|moderation|whisper|search|live|cyber|rosalind|translate|dall-e|sora)/i;
+
+/**
+ * Lists models for the Detect Models button straight from each provider's live catalog so the
+ * list never goes stale. Falls back to the built-in suggestions if the catalog can't be reached.
+ */
+export async function detectModels(provider: ProviderId, ollamaBaseUrl: string, apiKey = ""): Promise<string[]> {
   if (provider === "ollama") {
     const data = await fetchJson(`${ollamaBaseUrl.replace(/\/+$/, "")}/api/tags`, {}, 6000);
     return ((data.models as Array<{ name?: string }>) || []).map((m) => m.name || "").filter(Boolean);
@@ -376,7 +384,45 @@ export async function detectModels(provider: ProviderId, ollamaBaseUrl: string):
     const models = await vscode.lm.selectChatModels({});
     return models.map((m) => m.id);
   }
-  return [...PROVIDERS[provider].modelSuggestions];
+  const suggestions = [...PROVIDERS[provider].modelSuggestions];
+  try {
+    let live: string[] = [];
+    if (provider === "anthropic" && apiKey) {
+      const data = await fetchJson("https://api.anthropic.com/v1/models?limit=100", {
+        headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+      }, 10000);
+      live = ((data.data as Array<{ id?: string; lifecycle?: string }>) || [])
+        .filter((m) => !m.lifecycle || m.lifecycle === "active")
+        .map((m) => m.id || "");
+    } else if (provider === "openai" && apiKey) {
+      const data = await fetchJson("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${apiKey}` } }, 10000);
+      live = ((data.data as Array<{ id?: string; created?: number }>) || [])
+        .filter((m) => /^gpt-/i.test(m.id || "") && !OPENAI_NON_CHAT.test(m.id || ""))
+        .sort((a, b) => (b.created || 0) - (a.created || 0))
+        .map((m) => m.id || "");
+    } else if (provider === "gemini" && apiKey) {
+      const data = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+        headers: { "x-goog-api-key": apiKey },
+      }, 10000);
+      live = ((data.models as Array<{ name?: string; supportedGenerationMethods?: string[] }>) || [])
+        .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+        .map((m) => (m.name || "").replace(/^models\//, ""));
+    } else if (provider === "openrouter") {
+      const data = await fetchJson("https://openrouter.ai/api/v1/models", {}, 10000);
+      live = ((data.data as Array<{ id?: string; created?: number; architecture?: { output_modalities?: string[] } }>) || [])
+        .filter((m) => (m.architecture?.output_modalities || ["text"]).join(",") === "text")
+        .sort((a, b) => (b.created || 0) - (a.created || 0))
+        .map((m) => m.id || "");
+    }
+    live = live.filter(Boolean);
+    if (live.length === 0) {
+      return suggestions;
+    }
+    // Recommended picks first, then everything else the provider currently offers.
+    return [...suggestions.filter((s) => live.includes(s) || s === "openrouter/auto"), ...live.filter((m) => !suggestions.includes(m))];
+  } catch {
+    return suggestions;
+  }
 }
 
 export async function testConnection(auth: AuthManager, conn: ModelConnection): Promise<{ ok: boolean; message: string }> {

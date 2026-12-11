@@ -195,7 +195,7 @@
         '<label class="field-label" for="cOllama">Ollama Base URL</label>' +
         '<input id="cOllama" class="input" type="text" value="' + esc(ui.connector.ollamaBaseUrl || S.connection.ollamaBaseUrl) + '" />';
     }
-    const detectLabel = pid === "ollama" ? "Detect Models" : pid === "vscode-lm" ? "Detect VS Code Models" : "Show Suggestions";
+    const detectLabel = pid === "vscode-lm" ? "Detect VS Code Models" : "Detect Models";
     const test = ui.connector.test;
     const testHtml = test
       ? '<div class="test-result ' + (test.pending ? "" : test.ok ? "ok" : "err") + '">' + esc((test.pending ? "⏳ " : test.ok ? "✅ " : "⚠️ ") + test.message) + "</div>"
@@ -570,7 +570,7 @@
     detectModels: function () {
       readConnectorInputs();
       ui.connector.detectMsg = "Detecting models...";
-      vscode.postMessage({ type: "detectModels", provider: connProvider(), ollamaBaseUrl: ui.connector.ollamaBaseUrl });
+      vscode.postMessage({ type: "detectModels", provider: connProvider(), ollamaBaseUrl: ui.connector.ollamaBaseUrl, apiKey: ui.connector.key });
       render();
     },
     saveAndTest: function () { saveConnection(); },

@@ -28,14 +28,16 @@
 - Replay it any time with **URDT-PD: Show Team Introduction & Roleplay Guide**.
 
 ### 2. Multi-model connection (⚙️ AI Model tab / `URDT-PD: Connect AI Model`)
-| Provider | Auth | Notes |
-| :--- | :--- | :--- |
-| 🟦 VS Code LM | VS Code sign-in (e.g. GitHub Copilot) | `vscode.lm.selectChatModels()`, **Detect VS Code Models** |
-| ✨ Gemini | API key | REST `generateContent` |
-| 🟧 Claude | API key | Anthropic Messages API |
-| ⚪ OpenAI | API key | Chat Completions |
-| 🔀 OpenRouter | API key | OpenAI-compatible, hundreds of models |
-| 🦙 Local Ollama | none (offline) | `/api/chat`, live **Detect Models** via `/api/tags` |
+| Provider | Auth | Default model | Built-in picks (Dec 2026) |
+| :--- | :--- | :--- | :--- |
+| 🟦 VS Code LM | VS Code sign-in (e.g. GitHub Copilot) | first available | whatever VS Code exposes |
+| ✨ Gemini | API key | `gemini-4-neon` | `gemini-4-carbon`, `gemini-4-hydrogen` |
+| 🟧 Claude | API key | `claude-opus-5-5` | `claude-fable-5-2`, `claude-sonnet-5-5`, `claude-haiku-5-5` |
+| ⚪ OpenAI | API key | `gpt-6.2-sol` | `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6-luna` |
+| 🔀 OpenRouter | API key | `openrouter/auto` | `anthropic/claude-opus-5.5`, `openai/gpt-6.2-sol`, `google/gemini-4-neon` |
+| 🦙 Local Ollama | none (offline) | the model you pick | whatever is installed locally |
+
+- **Detect Models** reads each provider's live model catalog (`/v1/models`, Gemini `models.list`, OpenRouter `/api/v1/models`, Ollama `/api/tags`). New releases appear without updating the extension. The built-in picks are only a fallback.
 
 - API keys are stored **only** in encrypted VS Code `SecretStorage`. They are never written to `settings.json`.
 - **Save & Test Connection** sends a real ping to the selected model.
