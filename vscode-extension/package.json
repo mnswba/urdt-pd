@@ -2,7 +2,7 @@
   "name": "urdt-pd",
   "displayName": "URDT-PD",
   "description": "United Research Design Team · Product Development: a standalone, controlled 8-department engineering chat (ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, Dr. DU) with multi-model connection (VS Code LM, Gemini, Claude, OpenAI, OpenRouter, Ollama), code-locked Gate/CCB write guards, an Engineering Cockpit, and 15 backstage MCP physics/memory/datasheet tools.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "mnswba",
   "icon": "media/icon.png",
   "engines": {

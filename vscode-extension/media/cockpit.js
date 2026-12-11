@@ -1,4 +1,4 @@
-// URDT-PD v0.4.0 — Sidebar Webview client (no frameworks, no inline handlers; strict CSP friendly)
+// URDT-PD v0.5.0 — Sidebar Webview client (no frameworks, no inline handlers; strict CSP friendly)
 (function () {
   "use strict";
   const vscode = acquireVsCodeApi();

@@ -1,4 +1,4 @@
-# URDT-PD Extension v0.4.0: Standalone Controlled 8-Department Engineering Chat
+# URDT-PD Extension v0.5.0: Standalone Controlled 8-Department Engineering Chat
 
 **URDT-PD** (*United Research Design Team · Product Development*) adds to VS Code:
 - a **standalone, controlled 8-engineer Team Chat**;
@@ -18,7 +18,13 @@
 - 🛡️ **MANDY** (`urdt-dept7-qc-test`) — Quality Control & Test Engineer (Early `VVQ`, 100% RTM, Tier 1–4 progressive safety testing)
 - 🚀 **Dr. DU** (`urdt-dept8-sustaining`) — Sustaining & Ops Lead (`v1.0` SHA-256 freeze, 1-page Pre-Flight Card, `<15 min` LRU spares, 5-Why CAPA)
 
-## What's New in v0.4.0 — Path A: Standalone Controlled 8-Department Chat
+## What's New in v0.5.0
+- **Current AI models (Dec 2026) by default:** `claude-opus-5-5`, `gpt-6.2-sol`, `gemini-4-neon` and `openrouter/auto`. The outdated `gpt-4o`, `gemini-2.5-*` and `claude-*-4.x` picks are gone.
+- **Live Detect Models:** queries Anthropic/OpenAI `/v1/models`, Gemini `models.list` and OpenRouter `/api/v1/models` with your saved key, so new releases appear without updating the extension.
+- **Reasoning-model compatible requests:** no `temperature` sent to Claude 5.x, GPT-6.x or Gemini 4, and higher output budgets.
+- **Leaner VSIX:** source maps are no longer packaged.
+
+## Introduced in v0.4.0 — Path A: Standalone Controlled 8-Department Chat
 
 ### 1. Onboarding
 - **First-install toast** introduces the 8 engineers with an **Open URDT-PD Sidebar** button.

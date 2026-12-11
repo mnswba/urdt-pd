@@ -78,7 +78,7 @@ export interface IntakeUpdatePayload {
 }
 
 // ---------------------------------------------------------------------------
-// v0.4.0 Path A: multi-model connection, controlled chat, attachments & edits
+// v0.5.0 Path A: multi-model connection, controlled chat, attachments & edits
 // ---------------------------------------------------------------------------
 
 export type ProviderId =

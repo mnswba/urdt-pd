@@ -72,7 +72,7 @@ export interface CockpitDeps {
 }
 
 /**
- * v0.4.0 single sidebar webview hosting 3 tabs (💬 Team Chat | 🧭 Cockpit | ⚙️ AI Model) plus the
+ * v0.5.0 single sidebar webview hosting 3 tabs (💬 Team Chat | 🧭 Cockpit | ⚙️ AI Model) plus the
  * 2-step first-open Welcome modal. UI lives in `media/cockpit.css` + `media/cockpit.js` (strict CSP).
  */
 export class UrdtCockpitProvider implements vscode.WebviewViewProvider {
@@ -146,7 +146,7 @@ export class UrdtCockpitProvider implements vscode.WebviewViewProvider {
     const statuses = await this.deps.auth.getStatuses();
     const onboardingDone = Boolean(this.context.globalState.get<boolean>(ONBOARDING_DONE_KEY));
     const state = {
-      version: String(this.context.extension.packageJSON.version || "0.4.0"),
+      version: String(this.context.extension.packageJSON.version || "0.5.0"),
       snap,
       gate2Passed: isGate2Passed(snap.state),
       engineers: ENGINEERS,

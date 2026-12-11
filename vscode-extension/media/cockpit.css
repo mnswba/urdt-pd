@@ -1,4 +1,4 @@
-/* URDT-PD v0.4.0 — Sidebar Webview styles (loaded via webview.asWebviewUri under strict CSP) */
+/* URDT-PD v0.5.0 — Sidebar Webview styles (loaded via webview.asWebviewUri under strict CSP) */
 :root {
   --bg: var(--vscode-sideBar-background);
   --fg: var(--vscode-foreground);

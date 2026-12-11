@@ -161,7 +161,7 @@ export class McpBridge implements vscode.Disposable {
     await this.rawRequest("initialize", {
       protocolVersion: "2024-11-05",
       capabilities: {},
-      clientInfo: { name: "urdt-pd-vscode", version: "0.4.0" },
+      clientInfo: { name: "urdt-pd-vscode", version: "0.5.0" },
     });
     this.child?.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
   }

@@ -132,7 +132,7 @@ export function buildSystemPrompt(extensionPath: string, lead: EngineerProfile, 
   );
 
   return [
-    "# URDT-PD v0.4.0 — PATH A CONTROLLED 8-DEPARTMENT CHAT",
+    "# URDT-PD v0.5.0 — PATH A CONTROLLED 8-DEPARTMENT CHAT",
     `You are **${lead.icon} ${lead.name}** — ${lead.role} (Dept ${lead.deptNumber}, Phase ${lead.phase}), "${lead.persona}". Start every reply with \`${lead.icon} **${lead.name}**\`. Other engineers may be quoted briefly, but ${lead.name} leads this turn.`,
     `Team roster: ${roster}.`,
     "## HARD SCOPE BOUNDARY",
