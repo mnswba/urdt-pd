@@ -54,6 +54,7 @@ export interface EngineerProfile {
   role: string;
   skillSlug: string;
   tagline: string;
+  persona: string;
 }
 
 export interface WorkspaceSnapshot {
@@ -76,6 +77,161 @@ export interface IntakeUpdatePayload {
   mass_max_kg: number | null;
 }
 
+// ---------------------------------------------------------------------------
+// v0.4.0 Path A: multi-model connection, controlled chat, attachments & edits
+// ---------------------------------------------------------------------------
+
+export type ProviderId =
+  | "vscode-lm"
+  | "gemini"
+  | "anthropic"
+  | "openai"
+  | "openrouter"
+  | "ollama";
+
+export const PROVIDER_IDS: ReadonlyArray<ProviderId> = [
+  "vscode-lm",
+  "gemini",
+  "anthropic",
+  "openai",
+  "openrouter",
+  "ollama",
+];
+
+export interface ProviderMeta {
+  id: ProviderId;
+  title: string;
+  shortLabel: string;
+  icon: string;
+  authKind: "signin" | "apikey" | "local";
+  defaultModel: string;
+  modelSuggestions: string[];
+  keyUrl: string;
+  envVar: string;
+  keyPlaceholder: string;
+  blurb: string;
+}
+
+export const PROVIDERS: Record<ProviderId, ProviderMeta> = {
+  "vscode-lm": {
+    id: "vscode-lm",
+    title: "VS Code Language Models (Copilot / Built-In)",
+    shortLabel: "VS Code LM",
+    icon: "🟦",
+    authKind: "signin",
+    defaultModel: "",
+    modelSuggestions: [],
+    keyUrl: "https://code.visualstudio.com/docs/copilot/overview",
+    envVar: "",
+    keyPlaceholder: "",
+    blurb: "Uses models already signed-in inside VS Code (e.g. GitHub Copilot). No API key needed.",
+  },
+  gemini: {
+    id: "gemini",
+    title: "Google Gemini (AI Studio)",
+    shortLabel: "Gemini",
+    icon: "✨",
+    authKind: "apikey",
+    defaultModel: "gemini-2.5-flash",
+    modelSuggestions: ["gemini-2.5-flash", "gemini-2.5-pro"],
+    keyUrl: "https://aistudio.google.com/app/apikey",
+    envVar: "GEMINI_API_KEY",
+    keyPlaceholder: "AIza...",
+    blurb: "Google AI Studio API key (REST generateContent).",
+  },
+  anthropic: {
+    id: "anthropic",
+    title: "Anthropic Claude",
+    shortLabel: "Claude",
+    icon: "🟧",
+    authKind: "apikey",
+    defaultModel: "claude-sonnet-4-5",
+    modelSuggestions: ["claude-sonnet-4-5", "claude-opus-4-1", "claude-3-5-haiku-latest"],
+    keyUrl: "https://console.anthropic.com/settings/keys",
+    envVar: "ANTHROPIC_API_KEY",
+    keyPlaceholder: "sk-ant-...",
+    blurb: "Anthropic Messages API key.",
+  },
+  openai: {
+    id: "openai",
+    title: "OpenAI",
+    shortLabel: "OpenAI",
+    icon: "⚪",
+    authKind: "apikey",
+    defaultModel: "gpt-4o",
+    modelSuggestions: ["gpt-4o", "gpt-4o-mini", "gpt-4.1"],
+    keyUrl: "https://platform.openai.com/api-keys",
+    envVar: "OPENAI_API_KEY",
+    keyPlaceholder: "sk-...",
+    blurb: "OpenAI Chat Completions API key.",
+  },
+  openrouter: {
+    id: "openrouter",
+    title: "OpenRouter (any hosted model)",
+    shortLabel: "OpenRouter",
+    icon: "🔀",
+    authKind: "apikey",
+    defaultModel: "openrouter/auto",
+    modelSuggestions: ["openrouter/auto", "anthropic/claude-sonnet-4.5", "google/gemini-2.5-pro", "openai/gpt-4o"],
+    keyUrl: "https://openrouter.ai/keys",
+    envVar: "OPENROUTER_API_KEY",
+    keyPlaceholder: "sk-or-...",
+    blurb: "One key, hundreds of models via OpenAI-compatible Chat Completions.",
+  },
+  ollama: {
+    id: "ollama",
+    title: "Local Ollama",
+    shortLabel: "Ollama",
+    icon: "🦙",
+    authKind: "local",
+    defaultModel: "",
+    modelSuggestions: [],
+    keyUrl: "https://ollama.com/download",
+    envVar: "",
+    keyPlaceholder: "",
+    blurb: "Runs fully offline on your machine. Click Detect Models to list installed models.",
+  },
+};
+
+export interface AttachedFile {
+  label: string;
+  absPath: string;
+  content: string;
+  truncated: boolean;
+}
+
+export interface AttachmentItem {
+  id: string;
+  kind: "file" | "folder" | "active";
+  label: string;
+  detail: string;
+  files: AttachedFile[];
+}
+
+export type ProposedEditStatus = "pending" | "blocked" | "applied" | "failed";
+
+export interface ProposedEditRecord {
+  id: string;
+  relPath: string;
+  content: string;
+  engineer: string;
+  status: ProposedEditStatus;
+  isNewFile: boolean;
+  reason?: string;
+  verifyNote?: string;
+}
+
+export interface ChatTurn {
+  id: string;
+  role: "user" | "assistant" | "alert";
+  content: string;
+  engineerName?: string;
+  engineerIcon?: string;
+  attachments?: string[];
+  edits?: ProposedEditRecord[];
+  timestamp: string;
+}
+
 export const DOMAIN_PACKS: ReadonlyArray<{ id: string; label: string }> = [
   { id: "none", label: "General Hardware / Mechatronics" },
   { id: "pack-legged-robotics", label: "Legged Robotics (QDD / Isaac Lab)" },
@@ -93,7 +249,8 @@ export const ENGINEERS: ReadonlyArray<EngineerProfile> = [
     shortRole: "Systems",
     role: "Systems Engineering Lead",
     skillSlug: "urdt-dept1-systems",
-    tagline: "Reality Gatekeeper — ConOps, SMART REQ-xxx, BOM + 25% margin & NO-GO",
+    tagline: "Budget, ConOps, SMART REQ-xxx & Feasibility NO-GO",
+    persona: "The Reality Gatekeeper",
   },
   {
     name: "NASH",
@@ -103,7 +260,8 @@ export const ENGINEERS: ReadonlyArray<EngineerProfile> = [
     shortRole: "Arch",
     role: "System Architecture & CCB Chair",
     skillSlug: "urdt-dept2-architecture",
-    tagline: "Seam Guardian — REP-103, 5 budgets, binary ICDs, DFMEA & Gate 2 Freeze",
+    tagline: "System Diagrams, REP-103, 5 Budgets, ICDs & Gate 2",
+    persona: "The Seam Guardian & CCB Chair",
   },
   {
     name: "ABDUL",
@@ -113,7 +271,8 @@ export const ENGINEERS: ReadonlyArray<EngineerProfile> = [
     shortRole: "CAD/Sim",
     role: "CAD & Simulation Engineer",
     skillSlug: "urdt-dept3-cad-sim",
-    tagline: "Physics Skeptic — Shigley FEA, thermal/heatsink sizing & Isaac Lab 3.0 RL",
+    tagline: "Shigley FEA, Thermal/Heatsink Sizing & Isaac Lab 3.0",
+    persona: "The Physics Skeptic",
   },
   {
     name: "LEO",
@@ -123,7 +282,8 @@ export const ENGINEERS: ReadonlyArray<EngineerProfile> = [
     shortRole: "Mech",
     role: "Mechanical Engineer",
     skillSlug: "urdt-dept4-mechanical",
-    tagline: "Shop Floor Realist — DFMA, FDM fiber orientation, 1D tolerances & assembly",
+    tagline: "DFMA, 3D-Print/CNC, 1D Tolerances & Assembly",
+    persona: "The Shop-Floor Realist",
   },
   {
     name: "ALAN",
@@ -133,7 +293,8 @@ export const ENGINEERS: ReadonlyArray<EngineerProfile> = [
     shortRole: "Elec",
     role: "Electrical & Power Engineer",
     skillSlug: "urdt-dept5-electrical",
-    tagline: "Smoke Preventer — Datasheet pinouts, isolation, regen, IPC-2221 & CAN",
+    tagline: "Datasheet Pinouts, Isolation, Regen, IPC-2221 & CAN",
+    persona: "The Smoke Preventer",
   },
   {
     name: "WADE",
@@ -143,7 +304,8 @@ export const ENGINEERS: ReadonlyArray<EngineerProfile> = [
     shortRole: "FW/SW",
     role: "Firmware & Software Engineer",
     skillSlug: "urdt-dept6-firmware-sw",
-    tagline: "Determinism Purist — Real-time C++, COBS+CRC16, 40 ms watchdog & ROS 2",
+    tagline: "Real-Time C++, COBS+CRC16, 40 ms Watchdog & ROS 2",
+    persona: "The Determinism Purist",
   },
   {
     name: "MANDY",
@@ -153,7 +315,8 @@ export const ENGINEERS: ReadonlyArray<EngineerProfile> = [
     shortRole: "QC/Test",
     role: "Quality Control & Test Engineer",
     skillSlug: "urdt-dept7-qc-test",
-    tagline: "Professional Skeptic — Early VVQ, 100% RTM & Tier 1-4 safety grading",
+    tagline: "Early VVQ, 100% RTM & Tier 1-4 Progressive Safety",
+    persona: "The Professional Skeptic",
   },
   {
     name: "Dr. DU",
@@ -163,6 +326,7 @@ export const ENGINEERS: ReadonlyArray<EngineerProfile> = [
     shortRole: "Ops",
     role: "Product Sustaining & Ops Lead",
     skillSlug: "urdt-dept8-sustaining",
-    tagline: "Field Realist — v1.0 SHA freeze, 1-page Pre-Flight SOPs & 5-Why CAPA",
+    tagline: "v1.0 SHA Freeze, 1-Page Pre-Flight SOPs & 5-Why CAPA",
+    persona: "The Field Realist",
   },
 ];

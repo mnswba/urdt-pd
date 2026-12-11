@@ -2,11 +2,24 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
+import { runAgentTurn, LlmMessage, detectModels, testConnection } from "./aiEngine";
 import {
+  activeEditorAttachment,
+  formatAttachmentsForPrompt,
+  pickFileAttachments,
+  pickFolderAttachment,
+} from "./attachments";
+import { AuthManager, isProviderId } from "./authManager";
+import { McpBridge } from "./mcpBridge";
+import { isGate2Passed, ProposedEditsManager } from "./proposedEdits";
+import {
+  AttachmentItem,
+  ChatTurn,
   DOMAIN_PACKS,
   ENGINEERS,
   EngineerProfile,
   IntakeUpdatePayload,
+  PROVIDERS,
 } from "./types";
 import {
   getPrimaryWorkspaceRoot,
@@ -15,163 +28,412 @@ import {
   writeProjectStatePatch,
 } from "./workspaceReader";
 
+export const ONBOARDING_DONE_KEY = "urdt-pd.onboardingDone";
+const HISTORY_KEY = "urdt-pd.chatHistory.v040";
+
 function createNonce(): string {
   return crypto.randomBytes(18).toString("base64");
 }
 
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function newId(): string {
+  return crypto.randomBytes(6).toString("hex");
 }
 
-export async function launchEngineerChat(
-  engineer: EngineerProfile,
-  customContext?: string
-): Promise<void> {
+/**
+ * v0.3.0 compatible handoff into VS Code's native Chat (kept for the `urdt-pd.openEngineerChat`
+ * command and users who prefer Copilot Chat + MCP over the standalone Path A chat).
+ */
+export async function launchEngineerChat(engineer: EngineerProfile, customContext?: string): Promise<void> {
   const root = getPrimaryWorkspaceRoot();
   if (root) {
     writeProjectStatePatch(root, { active_engineer: engineer.name });
   }
-
   const prompt = customContext
     ? `Activate ${engineer.name} (${engineer.skillSlug}) for this project. ${customContext}`
     : `Activate ${engineer.name} (${engineer.skillSlug}) for this project.`;
-
   try {
-    await vscode.commands.executeCommand("workbench.action.chat.open", {
-      query: prompt,
-      isPartialQuery: false,
-    });
+    await vscode.commands.executeCommand("workbench.action.chat.open", { query: prompt, isPartialQuery: false });
     return;
   } catch {
-    // Fallback if workbench.action.chat.open is unavailable or takes no object args
+    // Native chat unavailable → clipboard fallback
   }
-
   try {
     await vscode.env.clipboard.writeText(prompt);
-    vscode.window.showInformationMessage(
-      `Copied handoff prompt for ${engineer.icon} ${engineer.name} to clipboard: "${prompt}"`
-    );
+    vscode.window.showInformationMessage(`Copied handoff prompt for ${engineer.icon} ${engineer.name} to clipboard.`);
   } catch {
-    vscode.window.showInformationMessage(
-      `Ready for ${engineer.icon} ${engineer.name}: ${prompt}`
-    );
+    vscode.window.showInformationMessage(`Ready for ${engineer.icon} ${engineer.name}: ${prompt}`);
   }
 }
 
+export interface CockpitDeps {
+  auth: AuthManager;
+  mcp: McpBridge;
+  edits: ProposedEditsManager;
+}
+
+/**
+ * v0.4.0 single sidebar webview hosting 3 tabs (💬 Team Chat | 🧭 Cockpit | ⚙️ AI Model) plus the
+ * 2-step first-open Welcome modal. UI lives in `media/cockpit.css` + `media/cockpit.js` (strict CSP).
+ */
 export class UrdtCockpitProvider implements vscode.WebviewViewProvider {
   public static readonly viewType = "urdt-pd.cockpitView";
   private view?: vscode.WebviewView;
+  private history: ChatTurn[];
+  private attachments: AttachmentItem[] = [];
+  private busy = false;
+  private status = "";
+  private cancel?: vscode.CancellationTokenSource;
+  private pendingTab?: string;
+  private pendingWelcome = false;
 
-  constructor(private readonly context: vscode.ExtensionContext) {}
-
-  public resolveWebviewView(
-    webviewView: vscode.WebviewView,
-    _resolveContext: vscode.WebviewViewResolveContext,
-    _token: vscode.CancellationToken
-  ): void {
-    this.view = webviewView;
-    webviewView.webview.options = {
-      enableScripts: true,
-      localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, "media")],
-    };
-
-    webviewView.webview.onDidReceiveMessage(async (msg) => {
-      await this.handleWebviewMessage(msg);
-    });
-
-    this.refresh();
+  constructor(private readonly context: vscode.ExtensionContext, private readonly deps: CockpitDeps) {
+    this.history = context.workspaceState.get<ChatTurn[]>(HISTORY_KEY, []);
+    this.deps.edits.restore(this.history.flatMap((t) => t.edits || []));
   }
 
+  public resolveWebviewView(view: vscode.WebviewView): void {
+    this.view = view;
+    const mediaRoot = vscode.Uri.joinPath(this.context.extensionUri, "media");
+    view.webview.options = { enableScripts: true, localResourceRoots: [mediaRoot] };
+    view.webview.html = this.renderShell(view.webview);
+    view.webview.onDidReceiveMessage((msg) => void this.onMessage(msg as Record<string, unknown>));
+    view.onDidDispose(() => {
+      this.view = undefined;
+    });
+    view.onDidChangeVisibility(() => {
+      if (view.visible) {
+        void this.pushState();
+      }
+    });
+  }
+
+  // ---------- public API used by extension.ts commands ----------
+
   public refresh(): void {
+    void this.pushState();
+  }
+
+  public async reveal(tab?: string, welcome = false): Promise<void> {
+    this.pendingTab = tab;
+    this.pendingWelcome = welcome;
+    await vscode.commands.executeCommand("workbench.view.extension.urdt-pd-sidebar");
+    await vscode.commands.executeCommand(`${UrdtCockpitProvider.viewType}.focus`);
+    await this.pushState();
+  }
+
+  public resetChat(): void {
+    this.cancel?.cancel();
+    this.history = [];
+    this.attachments = [];
+    this.deps.edits.clear();
+    this.status = "";
+    this.persist();
+    void this.pushState();
+  }
+
+  // ---------- state push ----------
+
+  private persist(): void {
+    void this.context.workspaceState.update(HISTORY_KEY, this.history.slice(-80));
+  }
+
+  public async pushState(): Promise<void> {
     if (!this.view) {
       return;
     }
-    this.view.webview.html = this.renderHtml(this.view.webview);
+    const snap = readWorkspaceSnapshot();
+    const conn = this.deps.auth.getConnection();
+    const statuses = await this.deps.auth.getStatuses();
+    const onboardingDone = Boolean(this.context.globalState.get<boolean>(ONBOARDING_DONE_KEY));
+    const state = {
+      version: String(this.context.extension.packageJSON.version || "0.4.0"),
+      snap,
+      gate2Passed: isGate2Passed(snap.state),
+      engineers: ENGINEERS,
+      domainPacks: DOMAIN_PACKS,
+      providers: PROVIDERS,
+      connection: conn,
+      statuses,
+      firewall: vscode.workspace.getConfiguration("urdt-pd").get<boolean>("strictScopeFirewall", true),
+      history: this.history,
+      attachments: this.attachments.map((a) => ({ id: a.id, kind: a.kind, label: a.label, detail: a.detail })),
+      busy: this.busy,
+      status: this.status,
+      onboardingDone,
+      forceWelcome: this.pendingWelcome,
+      focusTab: this.pendingTab || "",
+    };
+    this.pendingTab = undefined;
+    this.pendingWelcome = false;
+    void this.view.webview.postMessage({ type: "state", state });
   }
 
-  private async handleWebviewMessage(msg: Record<string, unknown>): Promise<void> {
+  private post(msg: Record<string, unknown>): void {
+    void this.view?.webview.postMessage(msg);
+  }
+
+  // ---------- webview → extension router ----------
+
+  private async onMessage(msg: Record<string, unknown>): Promise<void> {
     const type = String(msg.type || "");
     const root = getPrimaryWorkspaceRoot();
-
-    switch (type) {
-      case "refresh": {
-        this.refresh();
-        break;
-      }
-      case "initWorkspace": {
-        const intake = this.parseIntakePayload(msg);
-        const ok = await initializeWorkspace(this.context.extensionUri, root || undefined, intake);
-        if (ok) {
-          this.refresh();
-        }
-        break;
-      }
-      case "selectEngineer": {
-        const name = String(msg.engineer || "ROBIN");
-        const eng = ENGINEERS.find((e) => e.name === name) || ENGINEERS[0];
-        await launchEngineerChat(eng);
-        this.refresh();
-        break;
-      }
-      case "saveIntakeAndAskRobin": {
-        const intake = this.parseIntakePayload(msg);
-        if (!root) {
-          const ok = await initializeWorkspace(this.context.extensionUri, undefined, intake);
-          if (ok) {
-            this.refresh();
+    try {
+      switch (type) {
+        case "ready":
+          break;
+        // --- onboarding & model connection ---
+        case "finishOnboarding":
+          await this.context.globalState.update(ONBOARDING_DONE_KEY, true);
+          break;
+        case "saveConnection": {
+          const provider = isProviderId(msg.provider) ? msg.provider : "vscode-lm";
+          await this.deps.auth.saveConnection(provider, String(msg.model || ""), String(msg.ollamaBaseUrl || ""));
+          if (typeof msg.apiKey === "string" && msg.apiKey.trim()) {
+            await this.deps.auth.saveApiKey(provider, msg.apiKey);
+          }
+          await this.pushState();
+          if (msg.test) {
+            // Sequential save → test (avoids racing the settings write).
+            const res = await testConnection(this.deps.auth, this.deps.auth.getConnection());
+            this.post({ type: "connectionTest", pending: false, ok: res.ok, message: res.message });
           }
           return;
         }
-        writeProjectStatePatch(root, { active_engineer: "ROBIN", intake });
-        this.refresh();
-        const robin = ENGINEERS[0];
-        const summaryParts: string[] = [`Project: "${intake.project_name}"`];
-        if (intake.domain_pack && intake.domain_pack !== "none") {
-          summaryParts.push(`Domain Pack: ${intake.domain_pack}`);
+        case "clearKey":
+          if (isProviderId(msg.provider)) {
+            await this.deps.auth.saveApiKey(msg.provider, "");
+          }
+          break;
+        case "detectModels": {
+          const provider = isProviderId(msg.provider) ? msg.provider : "vscode-lm";
+          const base = String(msg.ollamaBaseUrl || this.deps.auth.getConnection().ollamaBaseUrl);
+          try {
+            const models = await detectModels(provider, base);
+            this.post({ type: "models", provider, models, error: models.length ? "" : "No models found." });
+          } catch (err) {
+            this.post({ type: "models", provider, models: [], error: err instanceof Error ? err.message : String(err) });
+          }
+          return;
         }
-        if (intake.cost_cap_usd !== null) {
-          summaryParts.push(`Budget Cap: $${intake.cost_cap_usd}`);
+        case "testConnection": {
+          this.post({ type: "connectionTest", pending: true, ok: false, message: "Testing connection..." });
+          const res = await testConnection(this.deps.auth, this.deps.auth.getConnection());
+          this.post({ type: "connectionTest", pending: false, ok: res.ok, message: res.message });
+          return;
         }
-        if (intake.mass_max_kg !== null) {
-          summaryParts.push(`Mass Cap: ${intake.mass_max_kg} kg`);
+        case "openUrl":
+          if (typeof msg.url === "string" && /^https:\/\//.test(msg.url)) {
+            await vscode.env.openExternal(vscode.Uri.parse(msg.url));
+          }
+          return;
+        // --- chat ---
+        case "send":
+          await this.handleSend(String(msg.text || ""));
+          return;
+        case "stop":
+          this.cancel?.cancel();
+          return;
+        case "resetChat":
+          this.resetChat();
+          return;
+        case "selectEngineer": {
+          const eng = ENGINEERS.find((e) => e.name === msg.engineer);
+          if (eng && root) {
+            writeProjectStatePatch(root, { active_engineer: eng.name });
+          }
+          break;
         }
-        await launchEngineerChat(
-          robin,
-          `Updated Quick Intake (${summaryParts.join(", ")}). Review project_state.json and guide Phase 1.`
-        );
-        break;
+        case "attach":
+          await this.handleAttach(String(msg.kind || "file"));
+          break;
+        case "removeAttachment":
+          this.attachments = this.attachments.filter((a) => a.id !== msg.id);
+          break;
+        case "previewEdit":
+          await this.deps.edits.previewDiff(String(msg.id || ""));
+          return;
+        case "applyEdit":
+          await this.handleApply(String(msg.id || ""));
+          return;
+        // --- v0.3.0 cockpit actions (kept) ---
+        case "initWorkspace": {
+          const ok = await initializeWorkspace(this.context.extensionUri, root || undefined, this.parseIntake(msg));
+          if (ok) {
+            this.deps.mcp.restart();
+          }
+          break;
+        }
+        case "saveIntakeAndAskRobin": {
+          const intake = this.parseIntake(msg);
+          if (!root) {
+            await initializeWorkspace(this.context.extensionUri, undefined, intake);
+            break;
+          }
+          writeProjectStatePatch(root, { active_engineer: "ROBIN", intake });
+          this.post({ type: "focusTab", tab: "chat" });
+          await this.handleSend(
+            `ROBIN, I updated Quick Intake: project "${intake.project_name}", domain pack ${intake.domain_pack}, ` +
+              `budget cap ${intake.cost_cap_usd ?? "unset"} USD, mass cap ${intake.mass_max_kg ?? "unset"} kg. Review it and guide Phase 1.`
+          );
+          return;
+        }
+        case "handoffNativeChat": {
+          const eng = ENGINEERS.find((e) => e.name === msg.engineer) || ENGINEERS[0];
+          await launchEngineerChat(eng);
+          break;
+        }
+        case "runEvals":
+          await vscode.commands.executeCommand("urdt-pd.runEvals");
+          return;
+        case "openFile":
+          await this.openWorkspaceDocument(String(msg.target || ""));
+          return;
+        default:
+          return;
       }
-      case "runEvals": {
-        await vscode.commands.executeCommand("urdt-pd.runEvals");
-        break;
+    } catch (err) {
+      vscode.window.showErrorMessage(`URDT-PD: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    await this.pushState();
+  }
+
+  private async handleAttach(kind: string): Promise<void> {
+    if (kind === "file") {
+      this.attachments.push(...(await pickFileAttachments()));
+    } else if (kind === "folder") {
+      const item = await pickFolderAttachment();
+      if (item) {
+        this.attachments.push(item);
       }
-      case "openFile": {
-        const target = String(msg.target || "");
-        await this.openWorkspaceDocument(target);
-        break;
+    } else if (kind === "active") {
+      const item = activeEditorAttachment();
+      if (item) {
+        this.attachments.push(item);
       }
-      default:
-        break;
     }
   }
 
-  private parseIntakePayload(msg: Record<string, unknown>): IntakeUpdatePayload {
+  private async handleSend(rawText: string): Promise<void> {
+    const text = rawText.trim();
+    if (!text || this.busy) {
+      return;
+    }
+    const snap = readWorkspaceSnapshot();
+    const engineer =
+      ENGINEERS.find((e) => e.name.toUpperCase() === (snap.state.active_engineer || "").toUpperCase()) || ENGINEERS[0];
+    const sentAttachments = this.attachments;
+    this.attachments = [];
+
+    const priorHistory: LlmMessage[] = this.history
+      .filter((t) => t.role === "user" || t.role === "assistant")
+      .map((t) => ({ role: t.role as "user" | "assistant", content: t.content }));
+
+    this.history.push({
+      id: newId(),
+      role: "user",
+      content: text,
+      attachments: sentAttachments.map((a) => a.label),
+      timestamp: new Date().toISOString(),
+    });
+    this.busy = true;
+    this.status = `${engineer.icon} ${engineer.name} is checking numbers backstage with the team...`;
+    this.persist();
+    await this.pushState();
+
+    this.cancel = new vscode.CancellationTokenSource();
+    try {
+      const result = await runAgentTurn({
+        extensionPath: this.context.extensionPath,
+        auth: this.deps.auth,
+        mcp: this.deps.mcp,
+        edits: this.deps.edits,
+        engineer,
+        history: priorHistory,
+        userText: text,
+        attachmentBlock: formatAttachmentsForPrompt(sentAttachments),
+        token: this.cancel.token,
+        onStatus: (s) => {
+          this.status = s;
+          this.post({ type: "status", status: s });
+        },
+      });
+      this.history.push({
+        id: newId(),
+        role: "assistant",
+        content: result.reply,
+        engineerName: result.engineer.name,
+        engineerIcon: result.engineer.icon,
+        edits: result.edits,
+        timestamp: new Date().toISOString(),
+      });
+      const wsRoot = getPrimaryWorkspaceRoot();
+      if (wsRoot && !result.firewallBlocked && !snap.state.welcomed) {
+        writeProjectStatePatch(wsRoot, { welcomed: true });
+      }
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      this.history.push({
+        id: newId(),
+        role: "alert",
+        content: `🧭 **ROBIN** — we couldn't reach the AI model this time.\n\n> ${reason}\n\nOpen **⚙️ AI Model** to check the connection, then try again.`,
+        engineerName: "ROBIN",
+        engineerIcon: "🧭",
+        timestamp: new Date().toISOString(),
+      });
+    } finally {
+      this.cancel?.dispose();
+      this.cancel = undefined;
+      this.busy = false;
+      this.status = "";
+      this.persist();
+      await this.pushState();
+    }
+  }
+
+  private async handleApply(id: string): Promise<void> {
+    this.status = "🛡️ MANDY is running the auto-verifiers backstage...";
+    this.post({ type: "status", status: this.status });
+    const res = await this.deps.edits.apply(id);
+    this.status = "";
+    if (res) {
+      // Sync the stored copy inside chat history.
+      for (const turn of this.history) {
+        const e = turn.edits?.find((x) => x.id === id);
+        if (e) {
+          Object.assign(e, res.record);
+        }
+      }
+      if (res.record.status === "applied") {
+        vscode.window.setStatusBarMessage(`URDT-PD: Applied ${res.record.relPath}`, 4000);
+      }
+      if (res.verify && res.verify.ran && res.verify.exitCode === 2) {
+        const report = res.verify.output.split(/\r?\n/).slice(0, 40).join("\n");
+        this.history.push({
+          id: newId(),
+          role: "alert",
+          content:
+            `🛡️ **MANDY** — **Auto-verifier blocked this change (exit code 2).** \`${res.record.relPath}\` broke a deterministic URDT invariant. ` +
+            `The file is written, but this must be fixed before any Gate sign-off.\n\n\`\`\`text\n${report}\n\`\`\`\n\n> **Next step** — ask the owning engineer to propose a fix, or revert the file.`,
+          engineerName: "MANDY",
+          engineerIcon: "🛡️",
+          timestamp: new Date().toISOString(),
+        });
+      }
+    }
+    this.persist();
+    await this.pushState();
+  }
+
+  private parseIntake(msg: Record<string, unknown>): IntakeUpdatePayload {
     const project_name = String(msg.projectName || "my-urdt-product").trim() || "my-urdt-product";
     const domain_pack = String(msg.domainPack || "none").trim() || "none";
-    const rawBudget = String(msg.costCapUsd ?? "").trim();
-    const rawMass = String(msg.massMaxKg ?? "").trim();
-    const parsedBudget = rawBudget ? Number(rawBudget) : NaN;
-    const parsedMass = rawMass ? Number(rawMass) : NaN;
+    const budget = Number(String(msg.costCapUsd ?? "").trim() || NaN);
+    const mass = Number(String(msg.massMaxKg ?? "").trim() || NaN);
     return {
       project_name,
       domain_pack,
-      cost_cap_usd: Number.isFinite(parsedBudget) && parsedBudget > 0 ? parsedBudget : null,
-      mass_max_kg: Number.isFinite(parsedMass) && parsedMass > 0 ? parsedMass : null,
+      cost_cap_usd: Number.isFinite(budget) && budget > 0 ? budget : null,
+      mass_max_kg: Number.isFinite(mass) && mass > 0 ? mass : null,
     };
   }
 
@@ -187,33 +449,17 @@ export class UrdtCockpitProvider implements vscode.WebviewViewProvider {
     } else if (kind === "flowchart") {
       filePath = snap.flowchartPath;
       if (!filePath) {
-        const bundledFlow = path.join(
-          this.context.extensionPath,
-          "bundled",
-          "docs",
-          "inter_dept_vv_communication_flowchart.html"
-        );
-        const repoFlow = path.resolve(
-          this.context.extensionPath,
-          "..",
-          "docs",
-          "inter_dept_vv_communication_flowchart.html"
-        );
-        filePath = fs.existsSync(bundledFlow)
-          ? bundledFlow
-          : fs.existsSync(repoFlow)
-            ? repoFlow
-            : null;
+        const candidates = [
+          path.join(this.context.extensionPath, "bundled", "docs", "inter_dept_vv_communication_flowchart.html"),
+          path.resolve(this.context.extensionPath, "..", "docs", "inter_dept_vv_communication_flowchart.html"),
+        ];
+        filePath = candidates.find((c) => fs.existsSync(c)) || null;
       }
     }
-
     if (!filePath || !fs.existsSync(filePath)) {
-      vscode.window.showWarningMessage(
-        "File not created in this workspace yet. Initialize the URDT-PD workspace first."
-      );
+      vscode.window.showWarningMessage("File not created in this workspace yet. Initialize the URDT-PD workspace first.");
       return;
     }
-
     if (filePath.endsWith(".html")) {
       await vscode.env.openExternal(vscode.Uri.file(filePath));
       return;
@@ -222,660 +468,30 @@ export class UrdtCockpitProvider implements vscode.WebviewViewProvider {
     await vscode.window.showTextDocument(doc, { preview: false });
   }
 
-  private renderHtml(webview: vscode.Webview): string {
+  private renderShell(webview: vscode.Webview): string {
     const nonce = createNonce();
-    const snap = readWorkspaceSnapshot();
-    const st = snap.state;
-
-    const phases = ["P1", "P2", "P3", "P4", "P5", "P6"];
-    const activePhaseNorm = st.active_phase.startsWith("P3") ? "P3" : st.active_phase.toUpperCase();
-    const passedSet = new Set(
-      st.gates_passed.map((g) => g.toUpperCase().replace("GATE", "P").replace("G", "P"))
-    );
-
-    const stepperHtml = phases
-      .map((ph) => {
-        const isPassed = passedSet.has(ph);
-        const isActive = ph === activePhaseNorm;
-        const cls = isPassed ? "pill passed" : isActive ? "pill active" : "pill";
-        const mark = isPassed ? "✓ " : "";
-        return `<span class="${cls}" title="Stage ${ph}">${mark}${ph}</span>`;
-      })
-      .join("");
-
-    // Budget & Mass progress bars
-    const costAlloc = st.budgets.cost_allocated_usd ?? 0;
-    const costCap = st.budgets.cost_cap_usd;
-    const costPct =
-      costCap && costCap > 0 ? Math.min(100, Math.round((costAlloc / costCap) * 100)) : 0;
-    const costLabel =
-      costCap && costCap > 0 ? `$${costAlloc.toFixed(0)} / $${costCap.toFixed(0)}` : "Unset";
-
-    const massAlloc = st.budgets.mass_allocated_kg ?? 0;
-    const massCap = st.budgets.mass_max_kg;
-    const massPct =
-      massCap && massCap > 0 ? Math.min(100, Math.round((massAlloc / massCap) * 100)) : 0;
-    const massLabel =
-      massCap && massCap > 0 ? `${massAlloc.toFixed(2)} / ${massCap.toFixed(2)} kg` : "Unset";
-
-    const domainOptionsHtml = DOMAIN_PACKS.map((dp) => {
-      const selected = dp.id === st.domain_pack ? "selected" : "";
-      return `<option value="${escapeHtml(dp.id)}" ${selected}>${escapeHtml(dp.label)}</option>`;
-    }).join("");
-
-    const engineerCardsHtml = ENGINEERS.map((eng) => {
-      const isSelected = st.active_engineer.toUpperCase() === eng.name.toUpperCase();
-      return `
-        <button
-          type="button"
-          class="eng-card ${isSelected ? "selected" : ""}"
-          data-action="selectEngineer"
-          data-engineer="${escapeHtml(eng.name)}"
-          title="${escapeHtml(eng.role)} — ${escapeHtml(eng.tagline)}"
-        >
-          <div class="eng-top">
-            <span class="eng-icon">${eng.icon}</span>
-            <span class="eng-phase">${escapeHtml(eng.phase)}</span>
-          </div>
-          <div class="eng-name">${escapeHtml(eng.name)}</div>
-          <div class="eng-role">${escapeHtml(eng.shortRole)} · Dept ${eng.deptNumber}</div>
-        </button>
-      `;
-    }).join("");
-
-    const ticketsHtml =
-      snap.openTickets.length === 0
-        ? `<div class="empty-row">Zero open gate blockers in <code>comms_log.md</code>.</div>`
-        : snap.openTickets
-            .map((t) => {
-              const danger = t.iter >= 3 || t.status === "ESCALATED";
-              return `
-                <button type="button" class="list-item" data-action="openFile" data-target="comms">
-                  <div class="list-head">
-                    <span class="mono-id">${escapeHtml(t.id)}</span>
-                    <span class="badge ${danger ? "badge-danger" : "badge-warn"}">
-                      ${escapeHtml(t.type)} · Iter ${t.iter}/3
-                    </span>
-                  </div>
-                  <div class="list-sub">${escapeHtml(t.from)} → ${escapeHtml(t.to)}: ${escapeHtml(t.summary)}</div>
-                </button>
-              `;
-            })
-            .join("");
-
-    const decisionsHtml =
-      snap.recentDecisions.length === 0
-        ? `<div class="empty-row">No ADR records logged yet.</div>`
-        : snap.recentDecisions
-            .map(
-              (d) => `
-              <button type="button" class="list-item" data-action="openFile" data-target="decisions">
-                <div class="list-head">
-                  <span class="mono-id">${escapeHtml(d.adr_id)}</span>
-                  <span class="badge badge-neutral">${escapeHtml(d.dept)}</span>
-                </div>
-                <div class="list-sub">${escapeHtml(d.decision)}</div>
-              </button>
-            `
-            )
-            .join("");
-
-    const domainBadge =
-      st.domain_pack && st.domain_pack !== "none"
-        ? st.domain_pack.replace(/^pack-/, "")
-        : "general";
-
-    const onboardingHtml = !snap.initialized
-      ? `
-      <section class="card onboarding-card">
-        <div class="card-title">Welcome to URDT-PD v2.2</div>
-        <p class="muted">
-          United Research Design Team · Product Development. Initialize this folder with our 8 veteran engineering skills, 4 domain packs, and 15 deterministic MCP solvers.
-        </p>
-        <div class="form-grid">
-          <label class="field-label" for="initProjectName">Project Name</label>
-          <input id="initProjectName" class="input" type="text" value="my-hardware-product" placeholder="e.g. quadruped-sub30cm" />
-
-          <label class="field-label" for="initDomainPack">Domain Pack</label>
-          <select id="initDomainPack" class="input">${domainOptionsHtml}</select>
-
-          <div class="two-col">
-            <div>
-              <label class="field-label" for="initBudget">Budget Cap ($)</label>
-              <input id="initBudget" class="input" type="number" min="0" step="10" placeholder="1200" />
-            </div>
-            <div>
-              <label class="field-label" for="initMass">Mass Cap (kg)</label>
-              <input id="initMass" class="input" type="number" min="0" step="0.1" placeholder="2.8" />
-            </div>
-          </div>
-        </div>
-        <button type="button" class="btn-primary full-width" data-action="initWorkspace">
-          Initialize URDT-PD Workspace
-        </button>
-      </section>
-    `
-      : "";
-
+    const media = vscode.Uri.joinPath(this.context.extensionUri, "media");
+    const cssUri = webview.asWebviewUri(vscode.Uri.joinPath(media, "cockpit.css"));
+    const jsUri = webview.asWebviewUri(vscode.Uri.joinPath(media, "cockpit.js"));
+    const csp = [
+      "default-src 'none'",
+      `img-src ${webview.cspSource} data:`,
+      `style-src ${webview.cspSource}`,
+      `font-src ${webview.cspSource}`,
+      `script-src 'nonce-${nonce}'`,
+    ].join("; ");
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta
-    http-equiv="Content-Security-Policy"
-    content="default-src 'none'; img-src ${webview.cspSource} data:; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';"
-  />
+  <meta http-equiv="Content-Security-Policy" content="${csp}" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>URDT-PD Engineering Cockpit</title>
-  <style nonce="${nonce}">
-    :root {
-      --bg: var(--vscode-sideBar-background);
-      --fg: var(--vscode-foreground);
-      --muted: var(--vscode-descriptionForeground);
-      --border: var(--vscode-panel-border, rgba(128, 128, 128, 0.25));
-      --card-bg: var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.08));
-      --hover-bg: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.14));
-      --btn-bg: var(--vscode-button-background);
-      --btn-fg: var(--vscode-button-foreground);
-      --btn-hover: var(--vscode-button-hoverBackground);
-      --btn-sec-bg: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.2));
-      --btn-sec-fg: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
-      --input-bg: var(--vscode-input-background);
-      --input-fg: var(--vscode-input-foreground);
-      --input-border: var(--vscode-input-border, rgba(128, 128, 128, 0.35));
-      --accent: var(--vscode-focusBorder, #3794ff);
-      --ok: var(--vscode-testing-iconPassed, #3fb950);
-      --warn: var(--vscode-editorWarning-foreground, #d29922);
-      --danger: var(--vscode-errorForeground, #f85149);
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 10px;
-      background: var(--bg);
-      color: var(--fg);
-      font-family: var(--vscode-font-family);
-      font-size: var(--vscode-font-size, 13px);
-      line-height: 1.4;
-    }
-
-    .header-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .proj-title-wrap {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .proj-title {
-      font-weight: 600;
-      font-size: 13px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .sub-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 2px;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      border: 1px solid var(--border);
-    }
-
-    .badge-pack {
-      background: rgba(55, 148, 255, 0.14);
-      color: var(--fg);
-    }
-
-    .badge-neutral {
-      background: rgba(128, 128, 128, 0.14);
-      color: var(--muted);
-    }
-
-    .badge-warn {
-      background: rgba(210, 153, 34, 0.16);
-      color: var(--warn);
-      border-color: rgba(210, 153, 34, 0.4);
-    }
-
-    .badge-danger {
-      background: rgba(248, 81, 73, 0.18);
-      color: var(--danger);
-      border-color: rgba(248, 81, 73, 0.45);
-    }
-
-    .icon-btn {
-      background: transparent;
-      color: var(--fg);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 3px 7px;
-      cursor: pointer;
-      font-size: 12px;
-    }
-
-    .icon-btn:hover { background: var(--hover-bg); }
-
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 9px;
-      margin-bottom: 10px;
-    }
-
-    .onboarding-card {
-      border-color: var(--accent);
-    }
-
-    .card-title {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      margin-bottom: 7px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .muted {
-      color: var(--muted);
-      font-size: 12px;
-      margin: 0 0 8px 0;
-    }
-
-    .stepper {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 4px;
-      margin-bottom: 8px;
-    }
-
-    .pill {
-      text-align: center;
-      padding: 3px 2px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-
-    .pill.passed {
-      color: var(--ok);
-      border-color: rgba(63, 185, 80, 0.5);
-      background: rgba(63, 185, 80, 0.12);
-    }
-
-    .pill.active {
-      color: var(--btn-fg);
-      background: var(--btn-bg);
-      border-color: var(--btn-bg);
-    }
-
-    .meter-row {
-      margin-top: 6px;
-    }
-
-    .meter-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 2px;
-    }
-
-    .meter-track {
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(128, 128, 128, 0.22);
-      overflow: hidden;
-    }
-
-    .meter-fill {
-      height: 100%;
-      background: var(--btn-bg);
-      border-radius: 999px;
-    }
-
-    .eng-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-
-    .eng-card {
-      text-align: left;
-      background: var(--bg);
-      color: var(--fg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 8px;
-      cursor: pointer;
-      transition: border-color 0.12s ease, background 0.12s ease;
-    }
-
-    .eng-card:hover {
-      background: var(--hover-bg);
-      border-color: var(--accent);
-    }
-
-    .eng-card.selected {
-      border-color: var(--accent);
-      box-shadow: inset 0 0 0 1px var(--accent);
-    }
-
-    .eng-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 3px;
-    }
-
-    .eng-icon { font-size: 14px; }
-
-    .eng-phase {
-      font-size: 10px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .eng-name {
-      font-weight: 700;
-      font-size: 12px;
-    }
-
-    .eng-role {
-      font-size: 11px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    details.intake-details summary {
-      cursor: pointer;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      list-style: none;
-      user-select: none;
-    }
-
-    details.intake-details[open] summary {
-      margin-bottom: 8px;
-    }
-
-    .form-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
-    .field-label {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 2px;
-    }
-
-    .input {
-      width: 100%;
-      padding: 4px 6px;
-      background: var(--input-bg);
-      color: var(--input-fg);
-      border: 1px solid var(--input-border);
-      border-radius: 4px;
-      font-family: inherit;
-      font-size: 12px;
-    }
-
-    .btn-primary, .btn-secondary {
-      border: none;
-      border-radius: 5px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
-    }
-
-    .btn-primary {
-      background: var(--btn-bg);
-      color: var(--btn-fg);
-    }
-
-    .btn-primary:hover { background: var(--btn-hover); }
-
-    .btn-secondary {
-      background: var(--btn-sec-bg);
-      color: var(--btn-sec-fg);
-      border: 1px solid var(--border);
-    }
-
-    .btn-secondary:hover { background: var(--hover-bg); }
-
-    .full-width { width: 100%; }
-
-    .list-item {
-      display: block;
-      width: 100%;
-      text-align: left;
-      background: var(--bg);
-      color: var(--fg);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 6px 7px;
-      margin-bottom: 5px;
-      cursor: pointer;
-    }
-
-    .list-item:last-child { margin-bottom: 0; }
-    .list-item:hover { background: var(--hover-bg); border-color: var(--accent); }
-
-    .list-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 2px;
-    }
-
-    .mono-id {
-      font-family: var(--vscode-editor-font-family, monospace);
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .list-sub {
-      font-size: 11px;
-      color: var(--muted);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .empty-row {
-      font-size: 11px;
-      color: var(--muted);
-      padding: 2px 0;
-    }
-
-    .footer-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-top: 4px;
-    }
-  </style>
+  <link rel="stylesheet" href="${cssUri}" />
+  <title>URDT-PD</title>
 </head>
 <body>
-  <header class="header-bar">
-    <div class="proj-title-wrap">
-      <div class="proj-title" title="${escapeHtml(st.project_name)}">${escapeHtml(st.project_name)}</div>
-      <div class="sub-row">
-        <span class="badge badge-pack">${escapeHtml(domainBadge)}</span>
-        <span class="badge badge-neutral">15 MCP Tools</span>
-      </div>
-    </div>
-    <button type="button" class="icon-btn" data-action="refresh" title="Refresh Cockpit">↻</button>
-  </header>
-
-  ${onboardingHtml}
-
-  <section class="card">
-    <div class="card-title">
-      <span>Stage Gates (P1 → P6)</span>
-      <span>Active: ${escapeHtml(st.active_phase)}</span>
-    </div>
-    <div class="stepper">${stepperHtml}</div>
-    <div class="meter-row">
-      <div class="meter-head"><span>BOM Budget</span><span>${escapeHtml(costLabel)}</span></div>
-      <div class="meter-track"><div class="meter-fill" style="width: ${costPct}%;"></div></div>
-    </div>
-    <div class="meter-row">
-      <div class="meter-head"><span>Mass Envelope</span><span>${escapeHtml(massLabel)}</span></div>
-      <div class="meter-track"><div class="meter-fill" style="width: ${massPct}%;"></div></div>
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="card-title">
-      <span>8-Engineer Team</span>
-      <span>Lead: ${escapeHtml(st.active_engineer)}</span>
-    </div>
-    <div class="eng-grid">${engineerCardsHtml}</div>
-  </section>
-
-  <section class="card">
-    <details class="intake-details">
-      <summary>▸ Quick Intake & Constraints</summary>
-      <div class="form-grid">
-        <div>
-          <label class="field-label" for="qProjectName">Project Name</label>
-          <input id="qProjectName" class="input" type="text" value="${escapeHtml(st.project_name)}" />
-        </div>
-        <div>
-          <label class="field-label" for="qDomainPack">Domain Pack</label>
-          <select id="qDomainPack" class="input">${domainOptionsHtml}</select>
-        </div>
-        <div class="two-col">
-          <div>
-            <label class="field-label" for="qBudget">Budget Cap ($)</label>
-            <input id="qBudget" class="input" type="number" min="0" step="10" value="${st.budgets.cost_cap_usd ?? ""}" placeholder="1200" />
-          </div>
-          <div>
-            <label class="field-label" for="qMass">Mass Cap (kg)</label>
-            <input id="qMass" class="input" type="number" min="0" step="0.1" value="${st.budgets.mass_max_kg ?? ""}" placeholder="2.8" />
-          </div>
-        </div>
-      </div>
-      <button type="button" class="btn-primary full-width" data-action="saveIntakeAndAskRobin">
-        Save &amp; Ask 🧭 ROBIN
-      </button>
-    </details>
-  </section>
-
-  <section class="card">
-    <div class="card-title">
-      <span>Open V&amp;V Tickets</span>
-      <span>${snap.openTickets.length}</span>
-    </div>
-    ${ticketsHtml}
-  </section>
-
-  <section class="card">
-    <div class="card-title">
-      <span>Recent Decisions (ADRs)</span>
-      <span>${snap.recentDecisions.length}</span>
-    </div>
-    ${decisionsHtml}
-  </section>
-
-  <footer class="footer-actions">
-    <button type="button" class="btn-secondary" data-action="runEvals">Run Golden Evals</button>
-    <button type="button" class="btn-secondary" data-action="openFile" data-target="flowchart">Comms Flowchart</button>
-  </footer>
-
-  <script nonce="${nonce}">
-    (function () {
-      const vscode = acquireVsCodeApi();
-
-      function val(id) {
-        const el = document.getElementById(id);
-        return el ? el.value : "";
-      }
-
-      document.addEventListener("click", function (ev) {
-        const btn = ev.target && ev.target.closest ? ev.target.closest("[data-action]") : null;
-        if (!btn) {
-          return;
-        }
-        const action = btn.getAttribute("data-action");
-        if (action === "refresh") {
-          vscode.postMessage({ type: "refresh" });
-        } else if (action === "initWorkspace") {
-          vscode.postMessage({
-            type: "initWorkspace",
-            projectName: val("initProjectName"),
-            domainPack: val("initDomainPack"),
-            costCapUsd: val("initBudget"),
-            massMaxKg: val("initMass"),
-          });
-        } else if (action === "selectEngineer") {
-          vscode.postMessage({
-            type: "selectEngineer",
-            engineer: btn.getAttribute("data-engineer"),
-          });
-        } else if (action === "saveIntakeAndAskRobin") {
-          vscode.postMessage({
-            type: "saveIntakeAndAskRobin",
-            projectName: val("qProjectName"),
-            domainPack: val("qDomainPack"),
-            costCapUsd: val("qBudget"),
-            massMaxKg: val("qMass"),
-          });
-        } else if (action === "runEvals") {
-          vscode.postMessage({ type: "runEvals" });
-        } else if (action === "openFile") {
-          vscode.postMessage({
-            type: "openFile",
-            target: btn.getAttribute("data-target"),
-          });
-        }
-      });
-    })();
-  </script>
+  <div id="app" aria-live="polite"><div class="boot">Loading URDT-PD team…</div></div>
+  <script nonce="${nonce}" src="${jsUri}"></script>
 </body>
 </html>`;
   }

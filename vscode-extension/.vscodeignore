@@ -6,6 +6,6 @@ esbuild.js
 package-lock.json
 .gitignore
 *.vsix
-*.map
+**/*.map
 **/__pycache__/**
 **/*.pyc

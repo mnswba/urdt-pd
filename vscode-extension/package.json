@@ -1,8 +1,8 @@
 {
   "name": "urdt-pd",
   "displayName": "URDT-PD",
-  "description": "United Research Design Team · Product Development: 8 named veteran engineers (ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, Dr. DU) with an interactive Engineering Cockpit, 15 MCP physics/memory/datasheet tools, and 4 domain packs.",
-  "version": "0.3.0",
+  "description": "United Research Design Team · Product Development: a standalone, controlled 8-department engineering chat (ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, Dr. DU) with multi-model connection (VS Code LM, Gemini, Claude, OpenAI, OpenRouter, Ollama), code-locked Gate/CCB write guards, an Engineering Cockpit, and 15 backstage MCP physics/memory/datasheet tools.",
+  "version": "0.4.0",
   "publisher": "mnswba",
   "icon": "media/icon.png",
   "engines": {
@@ -49,7 +49,7 @@
       "urdt-pd-sidebar": [
         {
           "id": "urdt-pd.cockpitView",
-          "name": "Engineering Cockpit",
+          "name": "Team Chat & Cockpit",
           "type": "webview"
         }
       ]
@@ -80,19 +80,49 @@
         "command": "urdt-pd.refreshCockpit",
         "title": "URDT-PD: Refresh Cockpit",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "urdt-pd.showWelcome",
+        "title": "URDT-PD: Show Team Introduction & Roleplay Guide",
+        "icon": "$(organization)"
+      },
+      {
+        "command": "urdt-pd.connectModel",
+        "title": "URDT-PD: Connect AI Model (API Key / Ollama / VS Code LM)",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "urdt-pd.resetChat",
+        "title": "URDT-PD: New Chat Session",
+        "icon": "$(clear-all)"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "urdt-pd.refreshCockpit",
+          "command": "urdt-pd.connectModel",
           "when": "view == urdt-pd.cockpitView",
           "group": "navigation@1"
         },
         {
-          "command": "urdt-pd.runEvals",
+          "command": "urdt-pd.showWelcome",
           "when": "view == urdt-pd.cockpitView",
           "group": "navigation@2"
+        },
+        {
+          "command": "urdt-pd.refreshCockpit",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "navigation@3"
+        },
+        {
+          "command": "urdt-pd.runEvals",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "navigation@4"
+        },
+        {
+          "command": "urdt-pd.resetChat",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@1"
         }
       ]
     },
@@ -103,6 +133,42 @@
           "type": "string",
           "default": "",
           "description": "Optional explicit path to Python 3.10+ executable for the URDT-PD MCP server and verifiers. When empty, auto-detects `python` on Windows and `python3` on macOS/Linux."
+        },
+        "urdt-pd.aiProvider": {
+          "type": "string",
+          "enum": [
+            "vscode-lm",
+            "gemini",
+            "anthropic",
+            "openai",
+            "openrouter",
+            "ollama"
+          ],
+          "enumDescriptions": [
+            "VS Code built-in language models (e.g. GitHub Copilot) — no API key needed",
+            "Google Gemini via AI Studio API key",
+            "Anthropic Claude via API key",
+            "OpenAI via API key",
+            "OpenRouter (hundreds of hosted models) via API key",
+            "Local Ollama server (fully offline)"
+          ],
+          "default": "vscode-lm",
+          "description": "AI provider powering the standalone URDT-PD 8-department Team Chat. API keys are stored only in encrypted VS Code SecretStorage (use 'URDT-PD: Connect AI Model')."
+        },
+        "urdt-pd.aiModel": {
+          "type": "string",
+          "default": "",
+          "description": "Model id for the selected provider (e.g. gemini-2.5-flash, claude-sonnet-4-5, gpt-4o, openrouter/auto, llama3.1). Empty = provider default."
+        },
+        "urdt-pd.ollamaBaseUrl": {
+          "type": "string",
+          "default": "http://localhost:11434",
+          "description": "Base URL of your local Ollama server."
+        },
+        "urdt-pd.strictScopeFirewall": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hard 8-department scope firewall: block clearly off-topic, non-engineering requests (recipes, celebrity trivia, horoscopes, creative fiction, sports betting, ...) before any LLM call."
         }
       }
     }
