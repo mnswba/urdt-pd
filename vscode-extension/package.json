@@ -2,7 +2,7 @@
   "name": "urdt-pd",
   "displayName": "URDT-PD",
   "description": "United Research Design Team · Product Development: an AI engineering team for hardware products. The engineer who owns your question answers, with verified calculators, your reference library, research papers and ranked sources; requirements and engineering change packages; intake interviews; independent design reviews; external tool servers (KiCad, CAD, parts search); accuracy benchmark, skill tests and learning. Works in its own chat or in Claude Code, Copilot, Cursor, Codex, Gemini CLI and Antigravity.",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "publisher": "mnswba",
   "icon": "media/icon.png",
   "engines": {

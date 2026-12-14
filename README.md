@@ -8,7 +8,7 @@
 Works in VS Code, Claude Code, GitHub Copilot, Cursor, Codex, Gemini CLI and Antigravity.
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
-![Extension 0.9.0](https://img.shields.io/badge/VS%20Code%20extension-0.9.0-007ACC.svg)
+![Extension 0.9.1](https://img.shields.io/badge/VS%20Code%20extension-0.9.1-007ACC.svg)
 ![39 engineering tools](https://img.shields.io/badge/engineering%20tools-39-2ea44f.svg)
 ![Tests](https://img.shields.io/badge/tests-48%20%2B%208%20evals-2ea44f.svg)
 

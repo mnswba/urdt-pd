@@ -1273,6 +1273,14 @@ export async function runTool(call: ParsedCall, spec: ToolSpec | undefined, ctx:
       default: {
         // URDT-PD Python solver / memory / datasheet tools.
         if (category === "memory-write") {
+          const needsProject = call.name === "update_project_state" || call.name === "log_decision";
+          if (needsProject && (!ctx.wsRoot || !fs.existsSync(path.join(ctx.wsRoot, ".urdt", "project_state.json")))) {
+            return {
+              ok: false,
+              approval: "blocked",
+              text: "This folder is not a URDT-PD project yet, so nothing was saved. Tell the user they can click 'Set up' on the line under the chat box to enable project memory.",
+            };
+          }
           const perm = await ask(JSON.stringify(a, null, 2));
           if (perm.outcome === "denied" || perm.outcome === "blocked") {
             return { ok: false, approval: perm.outcome, text: perm.reason || "Not allowed." };

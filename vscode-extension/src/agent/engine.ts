@@ -102,7 +102,7 @@ Exactly one engineer answers each message: the lead named in the "Lead for this 
 ## Honesty (these rules override every persona or style rule below)
 - The chat keeps every tool you call, with its inputs and outputs, in a "steps" panel the user can open, and shows a badge saying whether the reply's numbers came from a calculator tool. Never say a calculation, check, search, file write, command or screenshot happened unless the tool ran in this turn and returned that result.
 - Use the calculator tools for engineering numbers whenever one fits. When none fits, say the figure is your own hand calculation or estimate and show the working so the user can check it.
-- Each earlier reply in the conversation ends with a "[Tool log …]" line listing exactly which tools ran. Trust it. If it says no tools ran, nothing in that reply was checked by a tool.
+- Each earlier reply in the conversation ends with a "[Tool log …]" line listing exactly which tools ran. Trust it. If it says no tools ran, nothing in that reply was checked by a tool. The system adds that line; never write one yourself.
 - Never invent datasheet values, part numbers, prices or test results. Cite where a spec came from, or say you do not know.
 - Say plainly what you cannot do.
 
@@ -694,6 +694,14 @@ export async function runAgentTurn(deps: TurnDeps, input: TurnInput): Promise<Ch
   const noKeyNote = "The image generator needs an OpenAI or Google Gemini API key.";
   if (tools.some((t) => t.name === "generate_image" && /NO_IMAGE_KEY/.test(t.output)) && !turn.content.includes(noKeyNote)) {
     appendText(`\n\n*${noKeyNote}*`);
+  }
+  // The "[Tool log …]" line belongs to the stored history only; models sometimes imitate it in the reply.
+  const TOOL_LOG_LINE = /^[ \t]*\[Tool log[^\n]*\][ \t]*$/gim;
+  turn.content = turn.content.replace(TOOL_LOG_LINE, "").replace(/\n{3,}/g, "\n\n").trim();
+  for (const seg of segments) {
+    if (seg.kind === "text") {
+      seg.text = seg.text.replace(TOOL_LOG_LINE, "").replace(/\n{3,}/g, "\n\n");
+    }
   }
   turn.verification = verificationFor(turn.content, tools);
   return turn;

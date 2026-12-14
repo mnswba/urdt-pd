@@ -84,6 +84,8 @@ test("router honours mentions, pins and follow-ups", () => {
   assert.strictEqual(routeMessage("LEO, can you check this bracket?").engineer.name, "LEO");
   assert.strictEqual(routeMessage("@dr du please freeze the release").engineer.name, "Dr. DU");
   assert.strictEqual(routeMessage("@all what can you do?").engineer.name, "ROBIN");
+  assert.strictEqual(routeMessage("I want to build a robot dog.", { previous: "LEO" }).engineer.name, "ROBIN", "new idea goes to intake");
+  assert.strictEqual(routeMessage("Help me design a new drone frame", { previous: "ALAN" }).engineer.name, "ROBIN");
   assert.strictEqual(routeMessage("anything", { pinned: "WADE" }).engineer.name, "WADE");
   assert.strictEqual(routeMessage("yes, go ahead", { previous: "ABDUL" }).engineer.name, "ABDUL");
   assert.strictEqual(routeMessage("its correct. who did calculation?", { previous: "ABDUL" }).engineer.name, "ABDUL");
@@ -1019,6 +1021,20 @@ test("skill tests: scenario checks and offline routing expectations", () => {
   };
   assert.deepStrictEqual(checkTurn(turn, "ABDUL", { route: "ABDUL", tools_any: ["beam_cantilever"], verification: "solver", content_regex: ["MPa"] }), []);
   assert.strictEqual(checkTurn(turn, "LEO", { route: "ABDUL", tools_none: ["beam_cantilever"] }).length, 2);
+});
+
+test("demo fixes: tool-log lines are removed; memory is not saved outside a URDT-PD project", async () => {
+  const { turn } = await turnWith([claudeReply([{ type: "text", text: "Answer is 44 MPa.\n\n[Tool log: get_material, beam_cantilever x2]" }], "end_turn")], "LEO");
+  assert.ok(!/Tool log/.test(turn.content), turn.content);
+  assert.ok(!turn.segments!.some((sg) => sg.kind === "text" && /Tool log/.test(sg.text)));
+  const ws = tempWorkspace();
+  stub.__config.permissionMode = "bypass";
+  const mcp = new McpBridge(EXT_PATH);
+  const r = await runTool({ id: "m", name: "update_project_state", args: { updates: { project_name: "x" } } }, { name: "update_project_state", description: "", schema: { type: "object", properties: { updates: { type: "object" } }, required: ["updates"] } }, ctxFor(ws, new PermissionBroker(() => undefined), mcp));
+  mcp.dispose();
+  stub.__config.permissionMode = "ask";
+  assert.strictEqual(r.approval, "blocked");
+  assert.ok(!fs.existsSync(path.join(ws, ".urdt")), "no project memory created");
 });
 
 test("PowerShell helper scripts parse without errors (not executed)", async () => {

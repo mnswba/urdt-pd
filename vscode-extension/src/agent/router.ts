@@ -84,6 +84,10 @@ const MENTION_PATTERNS: Array<{ name: string; re: RegExp }> = ENGINEERS.map((e) 
   re: e.name === "Dr. DU" ? /(^|[\s@,])(dr\.?\s*du)\b/i : new RegExp(`(^|[\\s@,])${e.name.toLowerCase()}\\b`, "i"),
 }));
 
+/** A new product or project idea always starts with ROBIN's intake, even mid-conversation. */
+const NEW_PROJECT_RE =
+  /\b(i (want|would like|plan|am planning|'m planning) to (build|make|design|create|develop)|(new|another) (project|product|idea|design)|let'?s (build|make|design|create)|help me (build|make|design|create) (a|an|my))\b/i;
+
 const FOLLOW_UP_RE = /^(yes|yeah|yep|no|nope|ok|okay|sure|go ahead|do it|continue|and|also|then|what about|why|how about|thanks|thank you|correct|right|please|its correct|it's correct)\b/i;
 
 export interface RouteDecision {
@@ -137,6 +141,9 @@ export function routeMessage(text: string, opts: { pinned?: string | null; previ
   const mention = findMention(text);
   if (mention) {
     return { engineer: mention, reason: /@(all|team|everyone)\b/i.test(text) ? "team-wide question, answered by the systems lead" : "addressed by name" };
+  }
+  if (NEW_PROJECT_RE.test(text) && scoreOwnership(text)[0].score < 3) {
+    return { engineer: byName("ROBIN"), reason: "new project idea" };
   }
   const scores = scoreOwnership(text);
   const top = scores[0];

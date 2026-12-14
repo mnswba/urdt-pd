@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+- New product ideas ("I want to build…") always go to ROBIN's intake, even mid-conversation.
+- Internal "[Tool log …]" lines are no longer echoed in replies.
+- Project memory is only saved in folders set up as URDT-PD projects.
+- CI: Windows line endings; readable failure annotations.
+
 ## 0.9.0 (VS Code extension) · tool server 3.1
 - External MCP tool servers (KiCad, build123d, FreeCAD, JLCPCB presets, or any server) with approval cards.
 - Requirements baseline and engineering change packages (`req_*`, `change_*` tools; ECR → ECO).
