@@ -16,6 +16,12 @@ Works in VS Code, Claude Code, GitHub Copilot, Cursor, Codex, Gemini CLI and Ant
 
 </div>
 
+<p align="center">
+  <img src="docs/media/urdt-pd-demo.gif" alt="URDT-PD demo: a bracket strength check with solver-checked numbers, then the robot-dog intake interview with question cards" width="100%">
+  <br>
+  <sub>Real 60-second session in VS Code with Claude Opus 5.5 (waiting time removed). <a href="docs/media/urdt-pd-demo.mp4">Download the MP4</a>.</sub>
+</p>
+
 ---
 
 General AI chatbots are good at sounding like engineers. They are much less reliable about **your** bracket, **your** battery or **your** wiring, and they rarely tell you which numbers they actually checked.
