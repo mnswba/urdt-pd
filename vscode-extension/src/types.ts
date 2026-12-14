@@ -226,6 +226,63 @@ export interface ProposedEditRecord {
   verifyNote?: string;
 }
 
+/** What kind of work a tool does; drives icons, permission rules and the verification badge. */
+export type ToolCategory =
+  | "solver"
+  | "memory-read"
+  | "memory-write"
+  | "search"
+  | "file-read"
+  | "file-write"
+  | "command"
+  | "app"
+  | "screen"
+  | "computer"
+  | "web"
+  | "image"
+  | "handoff";
+
+export type ApprovalOutcome = "auto" | "once" | "session" | "denied" | "blocked";
+
+/** One tool call that actually ran (or was refused) during a turn: the audit trail shown under each reply. */
+export interface ToolTrace {
+  id: string;
+  name: string;
+  title: string;
+  category: ToolCategory;
+  input: Record<string, unknown>;
+  output: string;
+  ok: boolean;
+  running?: boolean;
+  durationMs: number;
+  approval?: ApprovalOutcome;
+  /** Absolute paths of images produced by the tool (screenshots, show_image). */
+  images?: string[];
+}
+
+/** Inline approval request rendered as a card in the chat (Claude Code style). */
+export interface PendingApproval {
+  id: string;
+  toolId: string;
+  category: ToolCategory;
+  title: string;
+  detail: string;
+  /** For file writes: an id the webview can use to open a native diff preview. */
+  diffId?: string;
+}
+
+/** Ordered pieces of an assistant reply: prose interleaved with the tools that ran between it. */
+export type TurnSegment = { kind: "text"; text: string } | { kind: "tool"; toolId: string };
+
+export type VerificationState = "solver" | "unchecked-numbers" | "none";
+
+export interface RouteInfo {
+  engineer: string;
+  reason: string;
+  handoffFrom?: string;
+  handoffReason?: string;
+}
+
 export interface ChatTurn {
   id: string;
   role: "user" | "assistant" | "alert";
@@ -233,9 +290,42 @@ export interface ChatTurn {
   engineerName?: string;
   engineerIcon?: string;
   attachments?: string[];
+  /** Absolute paths of images the user attached (copied into extension storage). */
+  images?: string[];
+  /** Exact project-memory context block sent with this user turn (replayed verbatim so history stays append-only). */
+  contextNote?: string;
+  segments?: TurnSegment[];
+  tools?: ToolTrace[];
+  verification?: VerificationState;
+  route?: RouteInfo;
+  model?: string;
+  stopped?: boolean;
+  /** The user saved a correction for this reply as a lesson. */
+  corrected?: boolean;
+  /** Legacy (v0.4/v0.5) proposal cards, kept only so old sessions still render. */
   edits?: ProposedEditRecord[];
   timestamp: string;
 }
+
+export interface SessionMeta {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  bookmarked: boolean;
+  turnCount: number;
+  lastEngineer?: string;
+}
+
+export interface ChatSession extends SessionMeta {
+  turns: ChatTurn[];
+  /** Model-written summary of turns that no longer fit in the context window. */
+  summary?: string;
+  /** Number of leading turns covered by `summary`. */
+  summaryUpTo?: number;
+}
+
+export type PermissionMode = "ask" | "acceptEdits" | "bypass";
 
 export const DOMAIN_PACKS: ReadonlyArray<{ id: string; label: string }> = [
   { id: "none", label: "General Hardware / Mechatronics" },

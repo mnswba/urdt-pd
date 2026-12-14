@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-URDT-PD v2.0 Zero-Dependency JSON-RPC 2.0 MCP Server (15 Deterministic Engineering Tools).
+URDT-PD v3.0 Zero-Dependency JSON-RPC 2.0 MCP Server (32 engineering tools).
 Works out-of-the-box with Claude Code, Cursor, VS Code Copilot Agent, Codex, and Gemini CLI.
 
 Tools exposed (15 total):
   - 11 Core Physics, Hardware, BOM & BM25 Knowledge Solvers (mcp-server/solvers.py)
   - 3 Persistent Project Memory & ADR Tools (mcp-server/memory.py)
   - 1 Local Datasheet & PDF Indexer (mcp-server/datasheets.py)
+  - 14 verified calculators with cross-checks (mcp-server/engcalc.py)
+  - 2 material reference tools (mcp-server/materials.py)
+  - 1 project reference library with page citations (mcp-server/library.py)
 """
 import json
 import sys
@@ -16,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import datasheets
 import memory
 import solvers
+import verified_tools
 
 TOOLS = [
     # --- 11 Core Solvers & Knowledge Tools ---
@@ -287,6 +291,10 @@ DISPATCH = {
     "log_decision": memory.log_decision,
 }
 
+# v3.0: verified calculators (with independent cross-checks), material references and the project library.
+TOOLS.extend(verified_tools.TOOLS)
+DISPATCH.update(verified_tools.DISPATCH)
+
 
 def handle_request(req: dict):
     req_id = req.get("id")
@@ -300,7 +308,7 @@ def handle_request(req: dict):
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "urdt-pd-mcp-server", "version": "2.2.0"},
+                "serverInfo": {"name": "urdt-pd-mcp-server", "version": "3.0.0"},
             },
         }
     if method == "notifications/initialized":

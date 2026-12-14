@@ -30,6 +30,7 @@ const WORKSPACE_SCOPED_TOOLS = new Set([
   "search_datasheets",
   "rollup_bom_budget",
   "search_urdt_knowledge",
+  "search_library",
 ]);
 
 const CALL_TIMEOUT_MS = 20000;
@@ -73,6 +74,11 @@ export class McpBridge implements vscode.Disposable {
     const wsRoot = getPrimaryWorkspaceRoot();
     if (wsRoot && WORKSPACE_SCOPED_TOOLS.has(name) && !finalArgs.workspace_dir) {
       finalArgs.workspace_dir = wsRoot;
+    }
+    if (name === "search_library") {
+      // Extra library folders from settings (e.g. a shared folder of standards or textbooks).
+      const extra = vscode.workspace.getConfiguration("urdt-pd").get<string[]>("libraryFolders", []) || [];
+      finalArgs.extra_folders = [...(Array.isArray(finalArgs.extra_folders) ? (finalArgs.extra_folders as string[]) : []), ...extra];
     }
     const res = await this.request("tools/call", { name, arguments: finalArgs });
     if (res.error) {
@@ -161,7 +167,7 @@ export class McpBridge implements vscode.Disposable {
     await this.rawRequest("initialize", {
       protocolVersion: "2024-11-05",
       capabilities: {},
-      clientInfo: { name: "urdt-pd-vscode", version: "0.5.0" },
+      clientInfo: { name: "urdt-pd-vscode", version: "0.8.0" },
     });
     this.child?.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
   }

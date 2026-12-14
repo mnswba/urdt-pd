@@ -73,6 +73,20 @@ export class AuthManager {
     await this.context.secrets.store(SECRET_PREFIX + provider, trimmed);
   }
 
+  /** Keys for optional tool services (for example "brave" for Brave Search). Stored encrypted like provider keys. */
+  public async getToolKey(name: string): Promise<string> {
+    return ((await this.context.secrets.get(SECRET_PREFIX + "tool." + name)) || "").trim();
+  }
+
+  public async saveToolKey(name: string, key: string): Promise<void> {
+    const trimmed = key.trim();
+    if (trimmed) {
+      await this.context.secrets.store(SECRET_PREFIX + "tool." + name, trimmed);
+    } else {
+      await this.context.secrets.delete(SECRET_PREFIX + "tool." + name);
+    }
+  }
+
   public async getStatuses(): Promise<Record<ProviderId, ProviderStatus>> {
     const out = {} as Record<ProviderId, ProviderStatus>;
     for (const pid of PROVIDER_IDS) {

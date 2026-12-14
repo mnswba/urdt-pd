@@ -156,20 +156,26 @@ python3 scripts/capture_regression.py \
 
 ## Install & Run the VS Code Extension UI (`F5` / `.vsix` / Marketplace)
 
-`vscode-extension/` contains the standalone **URDT-PD** VS Code Extension (`mnswba.urdt-pd v0.5.0`). It adds an Activity Bar sidebar with three tabs:
-- **💬 Team Chat:** a standalone, controlled 8-engineer chat with a scope firewall, Gate 2 / ICD write guards and native diff review.
-- **🧭 Cockpit:** the `P1 -> P6` gate stepper, BOM/mass meters, Quick Intake, and a live `comms_log.md` / `decision_log.md` watcher.
-- **⚙️ AI Model:** connects Claude, OpenAI, Gemini, OpenRouter, Ollama or VS Code LM.
+`vscode-extension/` contains the **URDT-PD** VS Code extension (`mnswba.urdt-pd v0.8.0`): an AI agent chat in the Activity Bar sidebar, laid out like Claude Code.
+- **One chat view.** Session history, bookmarks and new session are in the view's title bar. The attach button, engineer picker, model picker and permission mode sit under the chat box.
+- **The owner answers.** Each question is routed to the engineer whose department owns it, with an in-chat hand-over when needed.
+- **Clean, checkable answers.** The reply shows the result; every tool call (with inputs and outputs) sits in a collapsed steps line, and replies with numbers say whether a calculator tool produced them.
+- **Web search and image generation** built in, with Tier 1-4 source ranking and research-paper search (OpenAlex, arXiv).
+- **Verified calculators** with independent cross-checks, a material reference table and a reference library for your own books and standards (page citations).
+- **Measures and improves itself:** a 34-problem accuracy benchmark and lessons learned from your corrections.
+- **Works on the PC with approval.** It can read and write files, run commands and scripts, open installed software, take screenshots, and control the mouse and keyboard on Windows.
+- **Models.** Claude, OpenAI, Gemini, OpenRouter, Ollama or VS Code's built-in models, all with native tool calling and streaming.
 
-There is also a 2-step welcome popup and an automatic cross-OS `McpServerDefinitionProvider` bundling all 15 MCP tools.
+It also registers a cross-OS `McpServerDefinitionProvider` with all 15 MCP tools for Copilot agent mode. See [vscode-extension/README.md](vscode-extension/README.md) for details.
 
 ```bash
 cd vscode-extension
 npm install
-npm run package          # Bundles assets, typechecks, runs esbuild, and builds urdt-pd-0.5.0.vsix
+npm test                 # Typecheck + offline tests (routing, tools, permissions, a simulated Claude tool loop)
+npm run package          # Bundles assets, typechecks, runs esbuild, and builds urdt-pd-0.8.0.vsix
 
 # Install the local VSIX directly into VS Code:
-code --install-extension urdt-pd-0.5.0.vsix
+code --install-extension urdt-pd-0.8.0.vsix
 ```
 
 - **Debug in VS Code (`F5`):** Open `vscode-extension/` in VS Code, run `npm run bundle-assets && npm run compile`, and press **`F5`** to launch an Extension Development Host with the **URDT-PD Team** icon active in the Activity Bar.

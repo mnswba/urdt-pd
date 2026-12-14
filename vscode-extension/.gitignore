@@ -3,3 +3,4 @@ dist/
 bundled/
 *.vsix
 LICENSE
+test/.out/

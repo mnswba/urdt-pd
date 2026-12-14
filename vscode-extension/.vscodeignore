@@ -9,3 +9,4 @@ package-lock.json
 **/*.map
 **/__pycache__/**
 **/*.pyc
+test/**

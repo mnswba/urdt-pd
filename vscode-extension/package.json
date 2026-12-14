@@ -1,8 +1,8 @@
 {
   "name": "urdt-pd",
   "displayName": "URDT-PD",
-  "description": "United Research Design Team · Product Development: a standalone, controlled 8-department engineering chat (ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, Dr. DU) with multi-model connection (VS Code LM, Gemini, Claude, OpenAI, OpenRouter, Ollama), code-locked Gate/CCB write guards, an Engineering Cockpit, and 15 backstage MCP physics/memory/datasheet tools.",
-  "version": "0.5.0",
+  "description": "United Research Design Team · Product Development: an AI engineering team for hardware product development. The engineer who owns your question answers, using verified calculators with independent cross-checks, your own reference library with page citations, research-paper search and ranked web sources. It learns from your corrections, measures its own accuracy on known-answer problems, works with your files and installed software (with your approval), and generates images. Works with Claude, OpenAI, Gemini, OpenRouter, Ollama or VS Code's built-in models.",
+  "version": "0.8.0",
   "publisher": "mnswba",
   "icon": "media/icon.png",
   "engines": {
@@ -49,7 +49,7 @@
       "urdt-pd-sidebar": [
         {
           "id": "urdt-pd.cockpitView",
-          "name": "Team Chat & Cockpit",
+          "name": "Chat",
           "type": "webview"
         }
       ]
@@ -62,72 +62,139 @@
     ],
     "commands": [
       {
+        "command": "urdt-pd.newSession",
+        "title": "URDT-PD: New Session",
+        "icon": "$(add)"
+      },
+      {
+        "command": "urdt-pd.showHistory",
+        "title": "URDT-PD: Session History",
+        "icon": "$(history)"
+      },
+      {
+        "command": "urdt-pd.bookmarkSession",
+        "title": "URDT-PD: Bookmark This Session",
+        "icon": "$(bookmark)"
+      },
+      {
+        "command": "urdt-pd.unbookmarkSession",
+        "title": "URDT-PD: Remove Bookmark",
+        "icon": "$(star-full)"
+      },
+      {
+        "command": "urdt-pd.connectModel",
+        "title": "URDT-PD: Choose AI Model",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "urdt-pd.showWelcome",
+        "title": "URDT-PD: Meet the Team",
+        "icon": "$(organization)"
+      },
+      {
         "command": "urdt-pd.initWorkspace",
-        "title": "URDT-PD: Initialize Project Workspace",
+        "title": "URDT-PD: Set Up Project in This Folder",
         "icon": "$(rocket)"
       },
       {
-        "command": "urdt-pd.openEngineerChat",
-        "title": "URDT-PD: Talk to Engineer",
-        "icon": "$(comment-discussion)"
-      },
-      {
         "command": "urdt-pd.runEvals",
-        "title": "URDT-PD: Run Golden Evals & Verifiers",
+        "title": "URDT-PD: Run Verifiers",
         "icon": "$(beaker)"
       },
       {
         "command": "urdt-pd.refreshCockpit",
-        "title": "URDT-PD: Refresh Cockpit",
+        "title": "URDT-PD: Refresh",
         "icon": "$(refresh)"
       },
       {
-        "command": "urdt-pd.showWelcome",
-        "title": "URDT-PD: Show Team Introduction & Roleplay Guide",
-        "icon": "$(organization)"
-      },
-      {
-        "command": "urdt-pd.connectModel",
-        "title": "URDT-PD: Connect AI Model (API Key / Ollama / VS Code LM)",
-        "icon": "$(plug)"
-      },
-      {
         "command": "urdt-pd.resetChat",
-        "title": "URDT-PD: New Chat Session",
-        "icon": "$(clear-all)"
+        "title": "URDT-PD: New Chat Session"
+      },
+      {
+        "command": "urdt-pd.runBenchmark",
+        "title": "URDT-PD: Run Accuracy Benchmark",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "urdt-pd.reviewLessons",
+        "title": "URDT-PD: Review Learned Lessons",
+        "icon": "$(mortar-board)"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "urdt-pd.connectModel",
-          "when": "view == urdt-pd.cockpitView",
+          "command": "urdt-pd.bookmarkSession",
+          "when": "view == urdt-pd.cockpitView && !urdt-pd.sessionBookmarked",
           "group": "navigation@1"
         },
         {
-          "command": "urdt-pd.showWelcome",
+          "command": "urdt-pd.unbookmarkSession",
+          "when": "view == urdt-pd.cockpitView && urdt-pd.sessionBookmarked",
+          "group": "navigation@1"
+        },
+        {
+          "command": "urdt-pd.showHistory",
           "when": "view == urdt-pd.cockpitView",
           "group": "navigation@2"
         },
         {
-          "command": "urdt-pd.refreshCockpit",
+          "command": "urdt-pd.newSession",
           "when": "view == urdt-pd.cockpitView",
           "group": "navigation@3"
         },
         {
+          "command": "urdt-pd.connectModel",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@1"
+        },
+        {
+          "command": "urdt-pd.showWelcome",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@2"
+        },
+        {
+          "command": "urdt-pd.initWorkspace",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@3"
+        },
+        {
           "command": "urdt-pd.runEvals",
           "when": "view == urdt-pd.cockpitView",
-          "group": "navigation@4"
+          "group": "overflow@4"
+        },
+        {
+          "command": "urdt-pd.reviewLessons",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@5"
+        },
+        {
+          "command": "urdt-pd.runBenchmark",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@6"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "urdt-pd.unbookmarkSession",
+          "when": "urdt-pd.sessionBookmarked"
+        },
+        {
+          "command": "urdt-pd.bookmarkSession",
+          "when": "!urdt-pd.sessionBookmarked"
         },
         {
           "command": "urdt-pd.resetChat",
-          "when": "view == urdt-pd.cockpitView",
-          "group": "overflow@1"
+          "when": "false"
+        },
+        {
+          "command": "urdt-pd.refreshCockpit",
+          "when": "false"
         }
       ]
     },
     "configuration": {
-      "title": "URDT-PD Engineering Cockpit",
+      "title": "URDT-PD",
       "properties": {
         "urdt-pd.pythonPath": {
           "type": "string",
@@ -153,7 +220,7 @@
             "Local Ollama server (fully offline)"
           ],
           "default": "vscode-lm",
-          "description": "AI provider powering the standalone URDT-PD 8-department Team Chat. API keys are stored only in encrypted VS Code SecretStorage (use 'URDT-PD: Connect AI Model')."
+          "description": "AI provider for the URDT-PD chat. API keys are stored only in encrypted VS Code SecretStorage (use the model button under the chat box)."
         },
         "urdt-pd.aiModel": {
           "type": "string",
@@ -169,6 +236,95 @@
           "type": "boolean",
           "default": true,
           "description": "Hard 8-department scope firewall: block clearly off-topic, non-engineering requests (recipes, celebrity trivia, horoscopes, creative fiction, sports betting, ...) before any LLM call."
+        },
+        "urdt-pd.permissionMode": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "acceptEdits",
+            "bypass"
+          ],
+          "enumDescriptions": [
+            "Ask before writing files, running commands, taking screenshots or using the mouse and keyboard (recommended)",
+            "Write files inside the project folder without asking; still ask for everything else",
+            "Never ask (only when you are watching: the engineers can change files and control your PC freely)"
+          ],
+          "default": "ask",
+          "description": "When the engineers must ask before acting on your PC."
+        },
+        "urdt-pd.claudeEffort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "high",
+          "description": "Reasoning effort for Claude models (higher is slower and costs more, but is more careful). Ignored by other providers."
+        },
+        "urdt-pd.requestIdleTimeoutSec": {
+          "type": "number",
+          "default": 180,
+          "minimum": 30,
+          "description": "Cancel a model request only when the provider has sent nothing for this many seconds. Long answers keep streaming without a total time limit."
+        },
+        "urdt-pd.maxToolRounds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "description": "Maximum tool rounds per reply before the engineer stops and asks you to continue."
+        },
+        "urdt-pd.historyBudgetChars": {
+          "type": "number",
+          "default": 120000,
+          "minimum": 20000,
+          "description": "How much recent conversation (characters) is sent to the model. Older turns are folded into a running summary."
+        },
+        "urdt-pd.webSearch": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on",
+          "description": "Let the engineers search the web and read web pages. Claude uses Anthropic's built-in web search; other models use DuckDuckGo, or Brave Search when a key is saved in the model dialog."
+        },
+        "urdt-pd.imageProvider": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "openai",
+            "gemini",
+            "off"
+          ],
+          "default": "auto",
+          "enumDescriptions": [
+            "OpenAI if an OpenAI key is saved, otherwise Google Gemini",
+            "OpenAI image models",
+            "Google Gemini image models",
+            "No image generation"
+          ],
+          "description": "Service used by the generate_image tool. It uses the API key saved for that provider, even when another model runs the chat."
+        },
+        "urdt-pd.imageModel": {
+          "type": "string",
+          "default": "",
+          "description": "Image model id to use. Empty = the newest image model your OpenAI or Gemini account offers (looked up automatically)."
+        },
+        "urdt-pd.learning": {
+          "type": "boolean",
+          "default": true,
+          "description": "Let the team learn: save lessons from your corrections (Correct button), from mistakes the engineers find, and from benchmark failures, and use the relevant ones in future answers. Review them with 'URDT-PD: Review Learned Lessons'."
+        },
+        "urdt-pd.libraryFolders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra folders searched by the reference library (books, standards, papers, datasheets as PDF/Markdown/text), in addition to the project's library/, datasheets/, references/ and docs/ folders. PDF search needs Python's pypdf (pip install pypdf)."
         }
       }
     }
@@ -180,13 +336,17 @@
     "watch": "node esbuild.js --watch",
     "package": "npm run bundle-assets && npm run compile && npx @vscode/vsce package --no-dependencies",
     "publish:vscode": "npm run bundle-assets && npm run compile && npx @vscode/vsce publish --no-dependencies",
-    "test": "npm run compile"
+    "test": "npm run typecheck && node scripts/bundle_assets.js && node test/run.js && node test/webview.smoke.js"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
     "@types/vscode": "^1.99.0",
     "@vscode/vsce": "^3.3.2",
     "esbuild": "^0.25.0",
+    "jsdom": "^31.3.0",
     "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
   }
 }

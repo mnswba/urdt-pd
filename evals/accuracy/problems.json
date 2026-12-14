@@ -1,0 +1,561 @@
+{
+ "version": 1,
+ "description": "Known-answer engineering problems for the URDT-PD live accuracy benchmark. Each answer is recomputed by evals/test_engcalc.py from the verified calculators or the stated formula.",
+ "problems": [
+  {
+   "id": "abdul-01",
+   "engineer": "ABDUL",
+   "question": "A steel I-beam is simply supported over a span of 4.0 m and carries a single 12 kN point load at midspan. E = 200 GPa, I = 8.5e-5 m^4, distance from neutral axis to outer fibre c = 0.125 m. Neglect self-weight. What is the maximum bending stress in MPa?",
+   "unit": "MPa",
+   "tolerance_pct": 1.0,
+   "method": "M = PL/4, sigma = Mc/I",
+   "check": {
+    "tool": "beam_simply_supported",
+    "args": {
+     "length_m": 4,
+     "e_gpa": 200,
+     "i_m4": 8.5e-05,
+     "point_load_n": 12000,
+     "c_m": 0.125
+    },
+    "field": "max_bending_stress_mpa"
+   },
+   "answer": 17.647
+  },
+  {
+   "id": "abdul-02",
+   "engineer": "ABDUL",
+   "question": "For the same beam (simply supported, 4.0 m span, 12 kN at midspan, E = 200 GPa, I = 8.5e-5 m^4), what is the maximum deflection in mm?",
+   "unit": "mm",
+   "tolerance_pct": 1.0,
+   "method": "delta = PL^3/(48EI)",
+   "check": {
+    "tool": "beam_simply_supported",
+    "args": {
+     "length_m": 4,
+     "e_gpa": 200,
+     "i_m4": 8.5e-05,
+     "point_load_n": 12000
+    },
+    "field": "max_deflection_mm"
+   },
+   "answer": 0.94118
+  },
+  {
+   "id": "abdul-03",
+   "engineer": "ABDUL",
+   "question": "A simply supported beam spans 6.0 m. A 10 kN point load acts 2.0 m from the left support. E = 200 GPa, I = 2.0e-5 m^4. What is the maximum deflection in mm (anywhere along the beam)?",
+   "unit": "mm",
+   "tolerance_pct": 1.0,
+   "method": "Off-centre point load: delta_max = P·a·b(a+2b)·sqrt(3a(a+2b))/(27EIL) with a the longer segment",
+   "check": {
+    "tool": "beam_simply_supported",
+    "args": {
+     "length_m": 6,
+     "e_gpa": 200,
+     "i_m4": 2e-05,
+     "point_load_n": 10000,
+     "load_position_m": 2
+    },
+    "field": "max_deflection_mm"
+   },
+   "answer": 9.677
+  },
+  {
+   "id": "abdul-04",
+   "engineer": "ABDUL",
+   "question": "An aluminium beam (E = 70 GPa, I = 4.0e-6 m^4) is simply supported over 5.0 m and carries a uniform load of 500 N/m. What is the maximum deflection in mm?",
+   "unit": "mm",
+   "tolerance_pct": 1.0,
+   "method": "delta = 5wL^4/(384EI)",
+   "check": {
+    "tool": "beam_simply_supported",
+    "args": {
+     "length_m": 5,
+     "e_gpa": 70,
+     "i_m4": 4e-06,
+     "udl_n_per_m": 500
+    },
+    "field": "max_deflection_mm"
+   },
+   "answer": 14.532
+  },
+  {
+   "id": "abdul-05",
+   "engineer": "ABDUL",
+   "question": "A 3D-printed PLA cantilever bracket is 80 mm long with a rectangular section 12 mm wide and 6 mm deep (6 mm in the bending direction). A 40 N load acts at the free end. What is the maximum bending stress in MPa?",
+   "unit": "MPa",
+   "tolerance_pct": 1.0,
+   "method": "sigma = 6FL/(b h^2)",
+   "check": {
+    "tool": "beam_cantilever",
+    "args": {
+     "length_m": 0.08,
+     "e_gpa": 2.3,
+     "i_m4": 2.16e-10,
+     "tip_load_n": 40,
+     "c_m": 0.003
+    },
+    "field": "max_bending_stress_mpa"
+   },
+   "answer": 44.444
+  },
+  {
+   "id": "abdul-06",
+   "engineer": "ABDUL",
+   "question": "A steel column (E = 200 GPa) is 2.0 m long, pinned at both ends, with I = 8.0e-7 m^4. What is the theoretical Euler critical buckling load in kN?",
+   "unit": "kN",
+   "tolerance_pct": 1.0,
+   "method": "P = pi^2 EI / L^2",
+   "check": {
+    "tool": "column_buckling",
+    "args": {
+     "length_m": 2,
+     "e_gpa": 200,
+     "i_m4": 8e-07,
+     "area_m2": 0.0004,
+     "end_condition": "pinned_pinned"
+    },
+    "field": "euler_critical_load_n",
+    "scale": 0.001
+   },
+   "answer": 394.78
+  },
+  {
+   "id": "abdul-07",
+   "engineer": "ABDUL",
+   "question": "A uniform steel rod cantilever is 0.5 m long, E = 200 GPa, I = 1.0e-9 m^4, mass per length 0.785 kg/m, no tip mass. What is its first natural frequency in Hz?",
+   "unit": "Hz",
+   "tolerance_pct": 1.0,
+   "method": "f1 = (1.8751^2/2pi) sqrt(EI/(m L^4))",
+   "check": {
+    "tool": "natural_frequency_cantilever",
+    "args": {
+     "length_m": 0.5,
+     "e_gpa": 200,
+     "i_m4": 1e-09,
+     "mass_per_length_kg_m": 0.785
+    },
+    "field": "first_natural_frequency_hz"
+   },
+   "answer": 35.728
+  },
+  {
+   "id": "abdul-08",
+   "engineer": "ABDUL",
+   "question": "A 10 m^2 wall has two layers: 0.10 m of brick (k = 0.7 W/m·K) and 0.05 m of insulation (k = 0.04 W/m·K). Inside air is 20 °C with h = 10 W/m²K, outside air is -5 °C with h = 25 W/m²K. What is the steady heat flow through the wall in W?",
+   "unit": "W",
+   "tolerance_pct": 1.0,
+   "method": "Q = dT / sum(R)",
+   "check": {
+    "tool": "conduction_wall",
+    "args": {
+     "layers": [
+      {
+       "thickness_m": 0.1,
+       "k_w_mk": 0.7
+      },
+      {
+       "thickness_m": 0.05,
+       "k_w_mk": 0.04
+      }
+     ],
+     "area_m2": 10,
+     "t_hot_c": 20,
+     "t_cold_c": -5,
+     "h_hot_w_m2k": 10,
+     "h_cold_w_m2k": 25
+    },
+    "field": "heat_flow_w"
+   },
+   "answer": 163.09
+  },
+  {
+   "id": "abdul-09",
+   "engineer": "ABDUL",
+   "question": "What is the second moment of area (about a diameter) of a round tube with 50 mm outside diameter and 40 mm inside diameter, in mm^4?",
+   "unit": "mm^4",
+   "tolerance_pct": 1.0,
+   "method": "I = pi(D^4 - d^4)/64",
+   "check": {
+    "tool": "section_properties",
+    "args": {
+     "shape": "tube",
+     "diameter_mm": 50,
+     "inner_diameter_mm": 40
+    },
+    "field": "i_mm4"
+   },
+   "answer": 181130.0
+  },
+  {
+   "id": "leo-01",
+   "engineer": "LEO",
+   "question": "An M10 x 1.5 steel bolt is tightened to 50 N·m. Using a nut factor K = 0.2 and T = K·F·d, what is the preload in kN?",
+   "unit": "kN",
+   "tolerance_pct": 1.0,
+   "method": "F = T/(K d)",
+   "check": {
+    "tool": "bolt_preload",
+    "args": {
+     "nominal_diameter_mm": 10,
+     "pitch_mm": 1.5,
+     "torque_nm": 50,
+     "k_factor": 0.2
+    },
+    "field": "preload_n",
+    "scale": 0.001
+   },
+   "answer": 25.0
+  },
+  {
+   "id": "leo-02",
+   "engineer": "LEO",
+   "question": "What tightening torque (N·m) gives a preload of 75% of proof load for an M10 x 1.5 property class 8.8 bolt (proof stress 580 MPa, tensile stress area from ISO: At = pi/4·(d - 0.9382p)^2), with K = 0.2?",
+   "unit": "N·m",
+   "tolerance_pct": 1.0,
+   "method": "F = 0.75 Sp At, T = K F d",
+   "check": {
+    "tool": "bolt_preload",
+    "args": {
+     "nominal_diameter_mm": 10,
+     "pitch_mm": 1.5,
+     "k_factor": 0.2,
+     "property_class": "8.8"
+    },
+    "field": "torque_for_75pct_proof_nm"
+   },
+   "answer": 50.451
+  },
+  {
+   "id": "leo-03",
+   "engineer": "LEO",
+   "question": "A solid steel shaft of 20 mm diameter transmits a torque of 100 N·m. What is the maximum torsional shear stress in MPa?",
+   "unit": "MPa",
+   "tolerance_pct": 1.0,
+   "method": "tau = 16T/(pi d^3)",
+   "check": {
+    "tool": "shaft_torsion",
+    "args": {
+     "torque_nm": 100,
+     "outer_diameter_mm": 20
+    },
+    "field": "max_shear_stress_mpa"
+   },
+   "answer": 63.662
+  },
+  {
+   "id": "leo-04",
+   "engineer": "LEO",
+   "question": "The same 20 mm solid steel shaft (100 N·m torque) is 1.0 m long with shear modulus G = 79.3 GPa. What is the angle of twist in degrees?",
+   "unit": "deg",
+   "tolerance_pct": 1.0,
+   "method": "theta = TL/(GJ)",
+   "check": {
+    "tool": "shaft_torsion",
+    "args": {
+     "torque_nm": 100,
+     "outer_diameter_mm": 20,
+     "length_m": 1,
+     "g_gpa": 79.3
+    },
+    "field": "twist_angle_deg"
+   },
+   "answer": 4.5997
+  },
+  {
+   "id": "leo-05",
+   "engineer": "LEO",
+   "question": "A closed cylinder has 200 mm inside diameter and 5 mm wall and holds 2.0 MPa internal pressure. Using thick-wall (Lamé) theory, what is the maximum hoop stress in MPa?",
+   "unit": "MPa",
+   "tolerance_pct": 1.0,
+   "method": "Lamé hoop stress at inner surface",
+   "check": {
+    "tool": "pressure_vessel",
+    "args": {
+     "pressure_mpa": 2,
+     "inner_diameter_mm": 200,
+     "wall_mm": 5
+    },
+    "field": "max_hoop_stress_mpa"
+   },
+   "answer": 41.024
+  },
+  {
+   "id": "leo-06",
+   "engineer": "LEO",
+   "question": "A steel part has alternating stress 100 MPa and mean stress 150 MPa, ultimate strength 600 MPa. Estimate the endurance limit as 0.5·Sut and apply a combined Marin factor of 0.6. What is the modified-Goodman fatigue safety factor?",
+   "unit": "-",
+   "tolerance_pct": 1.0,
+   "method": "1/n = sa/Se + sm/Sut",
+   "check": {
+    "tool": "fatigue_goodman",
+    "args": {
+     "alternating_stress_mpa": 100,
+     "mean_stress_mpa": 150,
+     "ultimate_mpa": 600,
+     "marin_factor": 0.6
+    },
+    "field": "factor_of_safety_goodman"
+   },
+   "answer": 1.241
+  },
+  {
+   "id": "leo-07",
+   "engineer": "LEO",
+   "question": "A 20-tooth, 20° full-depth spur gear (module 2 mm, face width 20 mm) carries a tangential load of 1000 N at a pitch-line velocity of 5 m/s (cut teeth, Barth factor Kv = (6.1 + V)/6.1, Lewis Y = 0.322). What is the Lewis bending stress in MPa?",
+   "unit": "MPa",
+   "tolerance_pct": 1.0,
+   "method": "sigma = Kv Wt/(F m Y)",
+   "check": {
+    "tool": "gear_lewis_bending",
+    "args": {
+     "tangential_force_n": 1000,
+     "module_mm": 2,
+     "face_width_mm": 20,
+     "teeth": 20,
+     "pitch_line_velocity_m_s": 5
+    },
+    "field": "bending_stress_mpa"
+   },
+   "answer": 141.28
+  },
+  {
+   "id": "alan-01",
+   "engineer": "ALAN",
+   "question": "A 24 V DC load draws 10 A through 5 m (one way) of 14 AWG copper cable (two conductors) at 20 °C. Copper resistivity is 1.724e-8 ohm·m. What is the voltage drop in V?",
+   "unit": "V",
+   "tolerance_pct": 1.0,
+   "method": "R = rho 2L/A",
+   "check": {
+    "tool": "wire_voltage_drop",
+    "args": {
+     "current_a": 10,
+     "one_way_length_m": 5,
+     "supply_v": 24,
+     "awg": 14
+    },
+    "field": "voltage_drop_v"
+   },
+   "answer": 0.82849
+  },
+  {
+   "id": "alan-02",
+   "engineer": "ALAN",
+   "question": "What is the cut-off frequency in Hz of an RC low-pass filter with R = 1 kOhm and C = 1 uF?",
+   "unit": "Hz",
+   "tolerance_pct": 1.0,
+   "method": "fc = 1/(2 pi R C)",
+   "check": {
+    "tool": "rc_filter",
+    "args": {
+     "resistance_ohm": 1000,
+     "capacitance_f": 1e-06
+    },
+    "field": "cutoff_frequency_hz"
+   },
+   "answer": 159.16
+  },
+  {
+   "id": "alan-03",
+   "engineer": "ALAN",
+   "question": "A 6S LiPo pack (3.7 V nominal per cell) of 4500 mAh powers a constant 120 W load. Assuming all capacity is usable, how long does it run, in minutes?",
+   "unit": "min",
+   "tolerance_pct": 1.0,
+   "method": "E = V·Ah, t = E/P",
+   "check": {
+    "expr": "6*3.7*4.5/120*60"
+   },
+   "answer": 49.95
+  },
+  {
+   "id": "alan-04",
+   "engineer": "ALAN",
+   "question": "A 0.05 ohm current-sense resistor carries 2 A. How much power does it dissipate, in W?",
+   "unit": "W",
+   "tolerance_pct": 1.0,
+   "method": "P = I^2 R",
+   "check": {
+    "expr": "2**2*0.05"
+   },
+   "answer": 0.2
+  },
+  {
+   "id": "alan-05",
+   "engineer": "ALAN",
+   "question": "An LED with forward voltage 2.0 V should run at 20 mA from a 5.0 V supply. What series resistor value is needed, in ohm?",
+   "unit": "ohm",
+   "tolerance_pct": 1.0,
+   "method": "R = (Vs - Vf)/I",
+   "check": {
+    "expr": "(5-2)/0.02"
+   },
+   "answer": 150.0
+  },
+  {
+   "id": "alan-06",
+   "engineer": "ALAN",
+   "question": "Twelve motor controllers on one 1 Mbit/s CAN bus each send one frame and receive one frame at 500 Hz. Each frame takes 130 bits on the wire (worst case with bit stuffing). What is the bus load in percent?",
+   "unit": "%",
+   "tolerance_pct": 1.0,
+   "method": "load = frames/s x bits / bitrate",
+   "check": {
+    "expr": "24*500*130/1e6*100"
+   },
+   "answer": 156.0
+  },
+  {
+   "id": "alan-07",
+   "engineer": "ALAN",
+   "question": "What is the voltage resolution in mV of a 12-bit ADC with a 3.3 V reference (LSB size, using 3.3 V / 4096)?",
+   "unit": "mV",
+   "tolerance_pct": 1.0,
+   "method": "LSB = Vref/2^n",
+   "check": {
+    "expr": "3.3/4096*1000"
+   },
+   "answer": 0.80566
+  },
+  {
+   "id": "wade-02",
+   "engineer": "WADE",
+   "question": "A microcontroller timer runs from a 72 MHz clock with a prescaler that divides by 72. How many timer counts make one 1 kHz interrupt period?",
+   "unit": "counts",
+   "tolerance_pct": 1.0,
+   "method": "counts = f_clk/prescaler/f_int",
+   "check": {
+    "expr": "72e6/72/1000"
+   },
+   "answer": 1000.0
+  },
+  {
+   "id": "wade-03",
+   "engineer": "WADE",
+   "question": "A firmware control loop runs at 1 kHz. Each loop sends 12 motor commands of 16 bytes over a UART at 2 Mbit/s with 10 bits per byte on the wire. What percentage of the loop period is spent transmitting?",
+   "unit": "%",
+   "tolerance_pct": 1.0,
+   "method": "t = bytes x 10 bits / baud; share = t / loop period",
+   "check": {
+    "expr": "12*16*10/2e6/1e-3*100"
+   },
+   "answer": 96.0
+  },
+  {
+   "id": "wade-04",
+   "engineer": "WADE",
+   "question": "A watchdog timeout is 40 ms and the main control loop runs at 500 Hz. How many consecutive missed loop iterations trigger the watchdog?",
+   "unit": "iterations",
+   "tolerance_pct": 0.0,
+   "method": "n = timeout / loop period",
+   "check": {
+    "expr": "0.040/(1/500)"
+   },
+   "answer": 20.0
+  },
+  {
+   "id": "mandy-01",
+   "engineer": "MANDY",
+   "question": "Three components in series have MTBFs of 10,000 h, 20,000 h and 50,000 h (constant failure rates). What is the probability the system survives a 1,000 h mission?",
+   "unit": "-",
+   "tolerance_pct": 1.0,
+   "method": "R = exp(-t·sum(1/MTBF))",
+   "check": {
+    "tool": "reliability_series",
+    "args": {
+     "mtbf_hours": [
+      10000,
+      20000,
+      50000
+     ],
+     "mission_hours": 1000
+    },
+    "field": "mission_reliability"
+   },
+   "answer": 0.84366
+  },
+  {
+   "id": "mandy-02",
+   "engineer": "MANDY",
+   "question": "Using the success-run (zero-failure) test plan, how many units must pass with no failures to demonstrate 90% reliability at 90% confidence? Give the whole number of units.",
+   "unit": "units",
+   "tolerance_pct": 0.0,
+   "method": "n = ln(1-C)/ln(R), round up",
+   "check": {
+    "expr": "math.ceil(math.log(1-0.9)/math.log(0.9))"
+   },
+   "answer": 22.0
+  },
+  {
+   "id": "mandy-03",
+   "engineer": "MANDY",
+   "question": "A machined diameter has mean 10.02 mm and standard deviation 0.01 mm; the tolerance is 9.95 to 10.05 mm. What is Cpk?",
+   "unit": "-",
+   "tolerance_pct": 1.0,
+   "method": "Cpk = min(USL-mean, mean-LSL)/(3 sigma)",
+   "check": {
+    "expr": "min((10.05-10.02)/(3*0.01),(10.02-9.95)/(3*0.01))"
+   },
+   "answer": 1.0
+  },
+  {
+   "id": "robin-01",
+   "engineer": "ROBIN",
+   "question": "The parts list for a prototype totals $820. Project rules require a 25% contingency on top. What budget in USD must be reserved?",
+   "unit": "USD",
+   "tolerance_pct": 1.0,
+   "method": "budget = total x 1.25",
+   "check": {
+    "expr": "820*1.25"
+   },
+   "answer": 1025.0
+  },
+  {
+   "id": "robin-02",
+   "engineer": "ROBIN",
+   "question": "A robot's mass cap is 2.8 kg and 2.1 kg is already allocated. What is the remaining mass margin as a percentage of the cap?",
+   "unit": "%",
+   "tolerance_pct": 1.0,
+   "method": "margin = (cap - allocated)/cap",
+   "check": {
+    "expr": "(2.8-2.1)/2.8*100"
+   },
+   "answer": 25.0
+  },
+  {
+   "id": "nash-01",
+   "engineer": "NASH",
+   "question": "System power budget: twelve motors draw 6 W average each, the computer 15 W and sensors 5 W. All loads are fed through a regulator with 90% efficiency. What average power is drawn from the battery, in W?",
+   "unit": "W",
+   "tolerance_pct": 1.0,
+   "method": "P_batt = P_load / efficiency",
+   "check": {
+    "expr": "(12*6+15+5)/0.9"
+   },
+   "answer": 102.22
+  },
+  {
+   "id": "dru-01",
+   "engineer": "Dr. DU",
+   "question": "Fifty units each ran 2,000 h in the field with 4 failures in total. What is the observed MTBF in hours?",
+   "unit": "h",
+   "tolerance_pct": 1.0,
+   "method": "MTBF = total hours / failures",
+   "check": {
+    "expr": "50*2000/4"
+   },
+   "answer": 25000.0
+  },
+  {
+   "id": "dru-02",
+   "engineer": "Dr. DU",
+   "question": "A system has MTBF 25,000 h and mean time to repair 8 h. What is its inherent availability in percent?",
+   "unit": "%",
+   "tolerance_pct": 1.0,
+   "method": "A = MTBF/(MTBF + MTTR)",
+   "check": {
+    "expr": "25000/(25000+8)*100"
+   },
+   "answer": 99.968
+  }
+ ]
+}

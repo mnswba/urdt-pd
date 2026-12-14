@@ -274,9 +274,9 @@ def eval2_mcp_server_all_15_tools_and_deprecation() -> None:
             check=True,
         )
         resps = {r["id"]: r for r in (json.loads(line) for line in proc.stdout.strip().splitlines())}
-        assert resps[1]["result"]["serverInfo"]["version"] == "2.2.0"
+        assert resps[1]["result"]["serverInfo"]["version"] == "3.0.0"
         listed_tools = [t["name"] for t in resps[2]["result"]["tools"]]
-        assert len(listed_tools) == 15, f"Expected 15 MCP tools, got {len(listed_tools)}: {listed_tools}"
+        assert len(listed_tools) == 32, f"Expected 32 MCP tools, got {len(listed_tools)}: {listed_tools}"
 
         def _unwrap(rid: int) -> dict:
             return json.loads(resps[rid]["result"]["content"][0]["text"])
@@ -312,7 +312,7 @@ def eval2_mcp_server_all_15_tools_and_deprecation() -> None:
         quad_ds = _unwrap(21)
         assert quad_ds["status"] == "PASS" and "VUSB" in quad_ds["results"][0]["snippet"]
 
-    print("[PASS] Eval 2/6 — Live JSON-RPC 2.0 MCP Server verified across all 15 tools + archive/DEPRECATED exclusion filters.")
+    print("[PASS] Eval 2/6 — Live JSON-RPC 2.0 MCP Server verified across all 32 tools + archive/DEPRECATED exclusion filters.")
 
 
 def eval3_comms_governance() -> None:
@@ -501,6 +501,15 @@ def eval6_dual_dogfooding_examples_and_regression_cli() -> None:
     print("[PASS] Eval 6/6 — Dual dogfooding examples (`quadruped-sub30cm` + `smart-thermal-enclosure`) & `capture_regression.py` guards verified.")
 
 
+def eval7_verified_calculators_and_answer_key() -> None:
+    """Textbook reference cases, independent cross-checks, materials, library and the benchmark answer key."""
+    r = subprocess.run([sys.executable, str(ROOT / "evals" / "test_engcalc.py")], capture_output=True, text=True, encoding="utf-8")
+    if r.returncode != 0:
+        print(r.stdout + r.stderr)
+        raise AssertionError("Eval 7 failed: verified calculator reference cases")
+    print("[PASS] Eval 7/7 — " + r.stdout.strip().replace("[PASS] ", ""))
+
+
 def main() -> int:
     eval1_skills_triggers_and_playbooks()
     eval2_mcp_server_all_15_tools_and_deprecation()
@@ -508,7 +517,8 @@ def main() -> int:
     eval4_auto_verify_hook_and_bom_parity()
     eval5_domain_packs_and_behavioral_suite()
     eval6_dual_dogfooding_examples_and_regression_cli()
-    print("\n=== ALL URDT-PD v2.2 GOLDEN EVALS PASSED (6/6) ===")
+    eval7_verified_calculators_and_answer_key()
+    print("\n=== ALL URDT-PD v3.0 GOLDEN EVALS PASSED (7/7) ===")
     return 0
 
 

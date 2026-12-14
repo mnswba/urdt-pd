@@ -16,6 +16,8 @@ const ITEMS_TO_BUNDLE = [
   { src: "packs", dest: "packs" },
   { src: "verifiers", dest: "verifiers" },
   { src: "evals/run_evals.py", dest: "evals/run_evals.py" },
+  { src: "evals/accuracy", dest: "evals/accuracy" },
+  { src: "evals/test_engcalc.py", dest: "evals/test_engcalc.py" },
   { src: "CLAUDE.md", dest: "CLAUDE.md" },
   { src: ".github/copilot-instructions.md", dest: ".github/copilot-instructions.md" },
   { src: ".urdt/project_state.json", dest: ".urdt/project_state.json" },

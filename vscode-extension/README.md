@@ -1,12 +1,6 @@
-# URDT-PD Extension v0.5.0: Standalone Controlled 8-Department Engineering Chat
+# URDT-PD: an AI engineering team for hardware product development
 
-**URDT-PD** (*United Research Design Team · Product Development*) adds to VS Code:
-- a **standalone, controlled 8-engineer Team Chat**;
-- a **2-step onboarding popup**;
-- **multi-model connection**: VS Code LM, Gemini, Claude, OpenAI, OpenRouter and local Ollama;
-- **code-locked Gate 2 / CCB write guards**;
-- the **Engineering Cockpit**;
-- a **15-tool zero-dependency Python MCP server** that runs silently backstage.
+**URDT-PD** (*United Research Design Team · Product Development*) is an AI agent chat in the VS Code sidebar. Eight engineers cover a hardware product from concept to release. Ask in plain words: the engineer who owns the question answers it, and can work with your files and installed software after you approve.
 
 ## Meet Your 8 Engineers
 - 🧭 **ROBIN** (`urdt-dept1-systems`) — Systems Engineering Lead (ConOps, SMART `REQ-xxx`, BOM + 25% contingency, NO-GO authority)
@@ -18,94 +12,93 @@
 - 🛡️ **MANDY** (`urdt-dept7-qc-test`) — Quality Control & Test Engineer (Early `VVQ`, 100% RTM, Tier 1–4 progressive safety testing)
 - 🚀 **Dr. DU** (`urdt-dept8-sustaining`) — Sustaining & Ops Lead (`v1.0` SHA-256 freeze, 1-page Pre-Flight Card, `<15 min` LRU spares, 5-Why CAPA)
 
-## What's New in v0.5.0
-- **Current AI models (Dec 2026) by default:** `claude-opus-5-5`, `gpt-6.2-sol`, `gemini-4-neon` and `openrouter/auto`. The outdated `gpt-4o`, `gemini-2.5-*` and `claude-*-4.x` picks are gone.
-- **Live Detect Models:** queries Anthropic/OpenAI `/v1/models`, Gemini `models.list` and OpenRouter `/api/v1/models` with your saved key, so new releases appear without updating the extension.
-- **Reasoning-model compatible requests:** no `temperature` sent to Claude 5.x, GPT-6.x or Gemini 4, and higher output budgets.
-- **Leaner VSIX:** source maps are no longer packaged.
+## How it works
+- **The owner answers.** Each message goes to the engineer whose department owns it: a beam question to ABDUL, a battery question to ALAN, a test plan to MANDY. Address someone directly with `@NAME`, or pin an engineer with the 👥 button under the chat box. If a question was routed wrong, the engineer hands it to the right colleague, and the chat shows the hand-over.
+- **You can see what was checked.** Every tool an engineer uses (calculator, file, command, screenshot) appears in the reply as a row you can expand to see its exact inputs and outputs. Replies with numbers carry a badge: **✅ Solver-checked** when a calculator tool produced them, **⚠️ Numbers not solver-checked** when no tool ran.
+- **It works on your PC, with your permission.** The engineers can read, create and edit files anywhere, run commands and scripts (for example, Python that builds a `.pptx` deck or a chart), find and open installed software such as FreeCAD or KiCad, take screenshots, and use the mouse and keyboard to operate desktop programs (Windows). Anything that changes files or touches the PC shows an **Allow / Allow for this session / Deny** card first; file changes include a **View diff** button.
+- **Images in the chat.** Paste or drop images into the chat box. Finished images and generated pictures appear small at the top of the reply; click one to enlarge it.
+- **Web search and image generation** are built in (see *What's new in 0.7.0*).
+- **Clean answers.** The reply shows the result; the work behind it (scripts, drafts, checks, every tool's inputs and outputs) stays in a collapsed "⚙️ steps" line.
+- **It remembers.** Project facts and decisions are saved to `.urdt/project_state.json` and `docs/decision_log.md` (you confirm each save with one click). Long chats are summarised automatically instead of being cut off.
 
-## Introduced in v0.4.0 — Path A: Standalone Controlled 8-Department Chat
+## How answers are kept accurate
+URDT-PD is an assistant, not a certified authority. These layers make its answers checkable:
 
-### 1. Onboarding
-- **First-install toast** introduces the 8 engineers with an **Open URDT-PD Sidebar** button.
-- **2-step Welcome modal** pops up the first time the sidebar opens:
-  - **Step 1 — Meet the team:** all 8 engineers with their icon, department number, phase and roleplay title.
-  - **Step 2 — Connect an AI model:** pick a provider and model, save the key, test the connection.
-- Replay it any time with **URDT-PD: Show Team Introduction & Roleplay Guide**.
+| Layer | What it does |
+| :--- | :--- |
+| **Verified calculators** | 14 textbook calculators (beams, sections, buckling, torsion, bolts, fatigue, gears, pressure vessels, vibration, heat conduction, wire drop, RC filters, reliability) plus 11 earlier ones. Each returns its formula, assumptions and textbook source, and most recompute the result by an independent numerical method (`cross_check`). The repo tests each against 28 hand-calculated textbook cases. |
+| **Material data** | Reference properties for common metals and printed plastics, marked as specification minimum or typical. |
+| **Your reference library** | Put books, standards, papers and datasheets (PDF, Markdown, text) in the project's `library/` folder (or folders listed in `urdt-pd.libraryFolders`). The engineers search them first and cite file and page. PDFs need Python's `pypdf` (`pip install pypdf`). |
+| **Research papers** | Peer-reviewed literature through OpenAlex (retracted papers excluded) and preprints through arXiv; both free, no key. |
+| **Ranked web sources** | Results are labelled Tier 1 (standards, official datasheets, government labs) to Tier 4 (forums, blogs, marketplaces). Design numbers need a Tier-1 source or two agreeing Tier-2 sources; Tier 4 is never used for numbers. Pages are read before they are cited. |
+| **Badges** | ✅ *Solver-checked* when a calculator produced the numbers; ⚠️ when numbers were not checked by a tool. |
+| **Accuracy benchmark** | 34 known-answer problems across all eight departments, run against your connected model (**URDT-PD: Run Accuracy Benchmark**). The report shows the score, routing and calculator use, and tracks the score over time. |
+| **Learning** | Corrections you make (the **Correct** link under a reply), mistakes the engineers find, and benchmark failures become *lessons* that are added to related future questions. Review or delete them with **URDT-PD: Review Learned Lessons**. This is memory, not retraining: the AI model itself does not change. |
 
-### 2. Multi-model connection (⚙️ AI Model tab / `URDT-PD: Connect AI Model`)
-| Provider | Auth | Default model | Built-in picks (Dec 2026) |
-| :--- | :--- | :--- | :--- |
-| 🟦 VS Code LM | VS Code sign-in (e.g. GitHub Copilot) | first available | whatever VS Code exposes |
-| ✨ Gemini | API key | `gemini-4-neon` | `gemini-4-carbon`, `gemini-4-hydrogen` |
-| 🟧 Claude | API key | `claude-opus-5-5` | `claude-fable-5-2`, `claude-sonnet-5-5`, `claude-haiku-5-5` |
-| ⚪ OpenAI | API key | `gpt-6.2-sol` | `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6-luna` |
-| 🔀 OpenRouter | API key | `openrouter/auto` | `anthropic/claude-opus-5.5`, `openai/gpt-6.2-sol`, `google/gemini-4-neon` |
-| 🦙 Local Ollama | none (offline) | the model you pick | whatever is installed locally |
+Still check safety-critical, regulated or costly decisions with a qualified engineer and physical tests.
 
-- **Detect Models** reads each provider's live model catalog (`/v1/models`, Gemini `models.list`, OpenRouter `/api/v1/models`, Ollama `/api/tags`). New releases appear without updating the extension. The built-in picks are only a fallback.
+## The chat view
+- **Title bar:** 🔖 bookmark this session, 🕘 session history (search, rename, delete, bookmarks listed first), ＋ new session.
+- **Under the chat box:** `+` to attach files, folders, the current editor or images; 👥 who answers (Auto or a pinned engineer); the AI model; and the permission mode.
+- **Permission modes:** 🛡️ *Ask first* (default), ✏️ *Auto-edit* (file edits inside the project folder without asking), ⚡ *Bypass* (never asks; only when you are watching).
+- **Project line:** project name, phase and the Gate 2 lock. Click it to open project memory, the decision log and tickets, or to run the verifiers.
+- **Stop:** press **Esc** or the ■ button at any time.
 
-- API keys are stored **only** in encrypted VS Code `SecretStorage`. They are never written to `settings.json`.
-- **Save & Test Connection** sends a real ping to the selected model.
-- The extension adds **no runtime npm packages**. It uses Node's native `fetch`.
+## AI models
+Claude (Anthropic API key), OpenAI, Google Gemini, OpenRouter, local Ollama, or the models already signed in to VS Code (for example GitHub Copilot). API keys are stored only in VS Code's encrypted SecretStorage. Replies stream as they are written, so long answers are not cut off by a fixed timeout. **Detect models** lists what your account can use today.
 
-### 3. 💬 Team Chat
-- **Engineer switcher**, kept in sync with `active_engineer` in `.urdt/project_state.json`.
-- A **🔒 Gate 2 Lock** banner shows whenever LEO or ALAN leads before Gate 2 is passed.
-- **Attachments:**
-  - **+ File:** one or more files.
-  - **+ Folder:** up to 25 text/code files; skips `.git`, `node_modules` and `__pycache__`.
-  - **+ Active:** the current editor file or selection.
+For Claude, URDT-PD uses prompt caching and adjustable reasoning effort (`urdt-pd.claudeEffort`). For Claude Opus 5.5, Opus 5, Fable 5.1/5.2 and Sonnet 5.5 it also turns on Anthropic's server-side refusal fallback: if the model declines a request, Anthropic retries it on a fallback model, and the reply shows which model answered.
 
-  Each attachment shows as a removable chip.
-- **Safe Markdown:** tables, fenced code, blockquotes, lists, bold and inline code. All text is HTML-escaped.
-- **Status bar:** a short line such as *"🧭 ROBIN is checking numbers backstage with the team..."*. No debug chatter.
-
-### 4. Controlled-agent guardrails (enforced in code, not left to the prompt)
-1. **Hard 8-department scope firewall** (`urdt-pd.strictScopeFirewall`, on by default):
-   - Clearly off-topic requests (recipes, celebrity/movie trivia, horoscopes, creative fiction, sports betting, …) are answered in character by 🧭 ROBIN **without calling any LLM**.
-   - The system prompt also enforces the 8-department boundary.
-2. **Backstage 15-tool MCP loop:**
-   - The model emits `<urdt_tool>{"tool":"…","args":{…}}</urdt_tool>`.
-   - The extension runs the tool on `mcp-server/server.py` over JSON-RPC 2.0 stdio (workspace copy first, then `bundled/`).
-   - The deterministic JSON result goes back to the model, for at most **4 rounds**.
-   - All backstage tags are removed before the reply is shown.
-3. **Proposed file edits only:**
-   - The model emits `<urdt_file_edit path="…">…</urdt_file_edit>`, which appears as a card with **🔍 Preview Diff** and **✅ Apply to Workspace**.
-   - Preview opens VS Code's native `vscode.diff`, backed by a `urdt-proposed:` content provider.
-4. **Write guards** (checked when an edit is proposed and again when it is applied):
-   - `..`, absolute paths and anything outside the workspace are blocked.
-   - **LEO/ALAN** cannot write fabrication/wiring files (CAD/STL/STEP/G-code, PCB/Gerber, wiring/harness/pinout/schematic) until **Gate 2** is in `gates_passed`.
-   - `architecture/robot_icd.*` can only change once an **`ECO`** is logged in `docs/comms_log.md`.
-5. **Auto-verify after Apply:**
-   - `verifiers/auto_verify_hook.py` runs backstage on the written file.
-   - Exit code `2` posts a 🛡️ **MANDY** alert card with the verifier report.
-
-### 5. 🧭 Cockpit (all v0.3.0 features kept)
-- P1→P6 gate stepper, BOM and mass meters, 8 engineer cards, Quick Intake + **Save & Ask ROBIN**.
-- Open V&V tickets, recent ADRs, Run Golden Evals, Comms Flowchart.
-- One-click handoff to native VS Code Chat.
-- The native **MCP server definition provider** (`urdt-pd.mcpProvider`) still exposes all 15 tools to Copilot Agent mode.
+## Safety rules enforced in code
+- Before Gate 2, LEO and ALAN cannot write fabrication or wiring files, and `architecture/robot_icd.*` changes need an ECO in `docs/comms_log.md`.
+- No writes into Windows or Program Files system folders, or into `.git`.
+- In an untrusted folder (Restricted Mode), the engineers can read and answer but cannot write files, run commands or control the PC.
+- After each file change inside the project, `verifiers/auto_verify_hook.py` runs, and a failure is reported in the chat.
 
 ## Settings
 | Setting | Default | Purpose |
 | :--- | :--- | :--- |
-| `urdt-pd.aiProvider` | `vscode-lm` | `vscode-lm` · `gemini` · `anthropic` · `openai` · `openrouter` · `ollama` |
-| `urdt-pd.aiModel` | `""` | Model id (empty = the provider's default) |
-| `urdt-pd.ollamaBaseUrl` | `http://localhost:11434` | Local Ollama server |
-| `urdt-pd.strictScopeFirewall` | `true` | Block off-topic, non-engineering requests before any LLM call |
-| `urdt-pd.pythonPath` | `""` | Optional Python 3.10+ path for the MCP server and verifiers |
+| `urdt-pd.aiProvider` / `urdt-pd.aiModel` | `vscode-lm` / provider default | Which AI model powers the chat |
+| `urdt-pd.permissionMode` | `ask` | When to ask before acting on the PC |
+| `urdt-pd.claudeEffort` | `high` | Reasoning effort for Claude models |
+| `urdt-pd.requestIdleTimeoutSec` | `180` | Cancel only when the provider sends nothing for this long |
+| `urdt-pd.maxToolRounds` | `30` | Tool rounds per reply before pausing |
+| `urdt-pd.historyBudgetChars` | `120000` | Recent conversation sent to the model; older turns are summarised |
+| `urdt-pd.webSearch` | `on` | Web search and web page reading |
+| `urdt-pd.imageProvider` / `urdt-pd.imageModel` | `auto` / newest | Which service and model generate images |
+| `urdt-pd.learning` | `true` | Save and use lessons from corrections and benchmark mistakes |
+| `urdt-pd.libraryFolders` | `[]` | Extra folders for the reference library |
+| `urdt-pd.strictScopeFirewall` | `true` | Politely decline clearly off-topic requests without calling the model |
+| `urdt-pd.pythonPath` | auto | Python used for the solver tools and verifiers |
 
-## Commands
-- `URDT-PD: Show Team Introduction & Roleplay Guide`
-- `URDT-PD: Connect AI Model (API Key / Ollama / VS Code LM)`
-- `URDT-PD: New Chat Session`
-- `URDT-PD: Initialize Project Workspace` · `Talk to Engineer` · `Run Golden Evals & Verifiers` · `Refresh Cockpit`
+## Quick start
+1. Open a folder for your project, then click the **URDT-PD** icon in the Activity Bar.
+2. Meet the team and connect an AI model (or use the model button under the chat box later).
+3. Optional: click **Set up** on the project line to add project memory, the decision log and verifiers.
+4. Ask a question, for example: *"Check a PLA bracket: 40 N at the end of an 80 mm arm, 12 × 6 mm section."*
 
-## Quick Start
-1. Install the extension and click **Open URDT-PD Sidebar** in the welcome toast (or click the **URDT-PD Team** icon in the Activity Bar).
-2. Read the team introduction, then **Connect AI Model to Start →** and pick a provider.
-3. In **🧭 Cockpit**, click **Initialize URDT-PD Workspace** and fill in **Quick Intake**.
-4. Chat with any engineer in **💬 Team Chat**. Review every proposed file change with **Preview Diff** before you **Apply** it.
+## What's new in 0.8.0
+- **Verified calculators with independent cross-checks**, a **material reference table** and a **project reference library** with page citations (32 Python tools in total).
+- **Research-paper search** (OpenAlex and arXiv) and **strict source rules** for web answers, with Tier 1-4 labels on every result.
+- **Accuracy benchmark:** 34 known-answer problems; the answer key is itself verified by the test suite.
+- **Learning:** a Correct link under each reply, a `record_lesson` tool for the engineers, and "Learn from mistakes" after a benchmark. Settings: `urdt-pd.learning` (on by default).
+- **Images without a key:** when no OpenAI or Gemini key is saved, the engineer draws an estimated illustration with Python and ends with "The image generator needs an OpenAI or Google Gemini API key."
+- **Fix:** changing the permission mode no longer fails with "urdt-pd.permissionMode is not a registered configuration". Choices are kept by the extension even when VS Code refuses the settings write.
+- **Routing:** department-specific terms carry more weight (32 of the 34 benchmark problems reach their owning engineer).
 
-> Requirements: VS Code `^1.99.0`, plus Python 3.10+ on `PATH` (or `urdt-pd.pythonPath`) for the backstage MCP solvers and verifiers.
+## What's new in 0.7.0
+- **Web search:** the engineers look up current part prices, availability, datasheets and documentation. Claude uses Anthropic's built-in web search; other models use DuckDuckGo (no key) or Brave Search (optional key).
+- **Image generation:** ask for concept art, product renders or illustrations. It uses your OpenAI or Google Gemini key (add it in the model dialog's Tools section) and picks the newest image model your account offers.
+- **Pictures open large:** images show small in the chat. Click one to enlarge it; Esc, ✕ or a click outside returns to the chat. "Save as…" keeps a copy.
+- **Cleaner answers:** only the result shows (the main image first, then a short "How to read it" and any Quick Questions). Scripts, drafts, self-checks and in-between notes fold into one "⚙️ N steps" line you can open.
+- **Your questions stand out** in a light-yellow box.
+
+## What's new in 0.6.0
+- One chat view with the controls under the chat box; the Team Chat, Cockpit and AI Model tabs are gone.
+- Session history, bookmarks and new session in the view's title bar. Your earlier chat is kept as the first session.
+- Automatic routing: only the engineer who owns the question answers, with hand-over when needed.
+- Native tool calling and streaming for every provider, with a Stop button and no fixed 120 s limit.
+- Tool rows with inputs and outputs, and the solver-checked badge. The old "checking numbers backstage" status line is replaced by the real current step.
+- File, command, application, screenshot and mouse/keyboard tools, each behind an approval card.
+- Images in the chat (paste, drop, screenshots, generated charts).
+- Memory: a tool log on every reply, a rolling summary for long chats, and one-click saving of project decisions.
