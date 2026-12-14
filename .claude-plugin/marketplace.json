@@ -1,0 +1,23 @@
+{
+  "name": "urdt-pd-marketplace",
+  "owner": {
+    "name": "mnswba",
+    "url": "https://github.com/mnswba"
+  },
+  "description": "URDT-PD: an AI engineering team for hardware product development.",
+  "plugins": [
+    {
+      "name": "urdt-pd",
+      "source": "./",
+      "description": "An AI engineering team for building physical products: 8 engineer skills, 5 process skills (intake interview, verification gate, hardware debugging, design review, change control) and a 39-tool engineering server with verified calculators, materials, a cited reference library and requirements / change packages.",
+      "version": "0.9.0",
+      "category": "engineering",
+      "tags": [
+        "hardware",
+        "robotics",
+        "engineering",
+        "calculators"
+      ]
+    }
+  ]
+}

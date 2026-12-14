@@ -1,7 +1,7 @@
 {
   "name": "urdt-pd",
-  "version": "2.2.0",
-  "description": "United Research Design Team · Product Development: 8 named veteran engineering skills (ROBIN, NASH, ABDUL, LEO, ALAN, WADE, MANDY, Dr. DU), 4 modular domain packs, auto-verifiers, and a 15-tool zero-dependency Python MCP server.",
+  "version": "0.9.0",
+  "description": "An AI engineering team for building physical products: 8 engineer skills, 5 process skills (intake interview, verification gate, hardware debugging, design review, change control) and a 39-tool engineering server with verified calculators, materials, a cited reference library and requirements / change packages.",
   "author": {
     "name": "mnswba",
     "url": "https://github.com/mnswba"

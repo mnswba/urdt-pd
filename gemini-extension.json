@@ -1,0 +1,14 @@
+{
+  "name": "urdt-pd",
+  "version": "0.9.0",
+  "description": "An AI engineering team for building physical products: 8 engineer skills, 5 process skills (intake interview, verification gate, hardware debugging, design review, change control) and a 39-tool engineering server with verified calculators, materials, a cited reference library and requirements / change packages.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "urdt-pd": {
+      "command": "python",
+      "args": [
+        "${extensionPath}${/}mcp-server${/}server.py"
+      ]
+    }
+  }
+}

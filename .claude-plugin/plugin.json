@@ -1,0 +1,31 @@
+{
+  "name": "urdt-pd",
+  "version": "0.9.0",
+  "description": "An AI engineering team for building physical products: 8 engineer skills, 5 process skills (intake interview, verification gate, hardware debugging, design review, change control) and a 39-tool engineering server with verified calculators, materials, a cited reference library and requirements / change packages.",
+  "author": {
+    "name": "mnswba",
+    "url": "https://github.com/mnswba"
+  },
+  "homepage": "https://github.com/mnswba/urdt-pd",
+  "repository": "https://github.com/mnswba/urdt-pd",
+  "license": "MIT",
+  "keywords": [
+    "hardware",
+    "engineering",
+    "robotics",
+    "mechatronics",
+    "systems-engineering",
+    "calculators",
+    "requirements",
+    "mcp",
+    "skills"
+  ],
+  "mcpServers": {
+    "urdt-pd": {
+      "command": "python",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server/server.py"
+      ]
+    }
+  }
+}
