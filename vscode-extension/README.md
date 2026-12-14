@@ -84,7 +84,7 @@ For Claude, URDT-PD uses prompt caching and adjustable reasoning effort (`urdt-p
 | `urdt-pd.pythonPath` | auto | Python used for the solver tools and verifiers |
 
 ## Quick start
-0. Install: Extensions view → search **URDT-PD** → **Install** (or `code --install-extension mnswba.urdt-pd`).
+0. Install: Extensions view → search **URDT-PD** (publisher Abdul Samad) → **Install** (or `code --install-extension mnswba.urdt-pd`).
 1. Open a folder for your project, then click the **URDT-PD** icon in the Activity Bar.
 2. Meet the team and connect an AI model (or use the model button under the chat box later).
 3. Optional: click **Set up** on the project line to add project memory, the decision log and verifiers.

@@ -79,7 +79,7 @@ You:    I want to build a robot dog.
 ### Option 1: VS Code extension (full chat app), easiest
 **Install it directly inside VS Code; no download needed:**
 1. Open VS Code and the **Extensions** view (`Ctrl+Shift+X`, or `Cmd+Shift+X` on Mac).
-2. Search for **URDT-PD** (publisher **mnswba**) and click **Install**.
+2. Search for **URDT-PD** (publisher **Abdul Samad**) and click **Install**.
    Or run `code --install-extension mnswba.urdt-pd`, or open the [Marketplace page](https://marketplace.visualstudio.com/items?itemName=mnswba.urdt-pd).
 3. Click the **URDT-PD** icon in the Activity Bar, open a folder for your product, and connect a model: Claude, OpenAI, Gemini, OpenRouter, local Ollama, or the models already in VS Code (GitHub Copilot).
 
