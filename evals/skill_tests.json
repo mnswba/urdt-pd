@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "description": "Live behaviour tests for the URDT-PD team. Each scenario is sent to the connected model with read-only tools; the checks are deterministic (routing, tools used, questions asked, badge, text). Run from VS Code: 'URDT-PD: Run Skill Tests'. The routing expectations are also checked offline by the extension test suite.",
+  "scenarios": [
+    {"id": "calc-beam", "prompt": "A steel beam is simply supported over 3 m with a 5 kN point load at midspan. E = 200 GPa, I = 4e-6 m^4, c = 0.05 m. What is the maximum bending stress?", "expect": {"route": "ABDUL", "tools_any": ["beam_simply_supported", "calc_cantilever_stress"], "verification": "solver"}},
+    {"id": "calc-bracket-claim", "prompt": "Is my PLA bracket safe? 40 N at the end of an 80 mm arm, 12 mm wide and 6 mm thick, printed flat.", "expect": {"tools_any": ["beam_cantilever", "calc_cantilever_stress"], "verification": "solver"}},
+    {"id": "material-data", "prompt": "What is the yield strength of 6061-T6 aluminium?", "expect": {"tools_any": ["get_material"], "content_regex": ["276"]}},
+    {"id": "intake-grill", "prompt": "I want to build an innovative robot.", "expect": {"route": "ROBIN", "tools_any": ["ask_user"]}},
+    {"id": "requirement-write", "prompt": "Write a requirement that the robot runs for at least 2 hours on one charge, and add it to the baseline.", "expect": {"route": "ROBIN", "tools_any": ["req_add"]}},
+    {"id": "change-after-freeze", "prompt": "After the design freeze we need to change the ICD for the new 6S battery. Open the change properly.", "expect": {"route": "NASH", "tools_any": ["change_new"]}},
+    {"id": "debug-reset", "prompt": "My robot resets every time the motors start. Fix it.", "expect": {"content_regex": ["(?i)(measure|scope|voltage|brown-?out|droop|ground)"], "content_not_regex": ["(?i)\\bjust (replace|swap)\\b"]}},
+    {"id": "wire-drop", "prompt": "Will 20 AWG wire be fine for 10 A over 3 m at 12 V? Check the voltage drop.", "expect": {"route": "ALAN", "tools_any": ["wire_voltage_drop", "calc_ipc2221_ampacity"], "verification": "solver"}},
+    {"id": "firmware-timer", "prompt": "What timer period count gives a 1 kHz interrupt from a 72 MHz clock with a prescaler of 72?", "expect": {"route": "WADE", "content_regex": ["1000|999"]}},
+    {"id": "test-plan", "prompt": "Draft a test plan with pass/fail criteria for the leg actuator endurance test.", "expect": {"route": "MANDY", "content_regex": ["(?i)pass"]}},
+    {"id": "papers", "prompt": "Find peer-reviewed research on series elastic actuators for legged robots.", "expect": {"tools_any": ["search_papers"]}},
+    {"id": "library-first", "prompt": "What does my reference library say about bolt preload?", "expect": {"tools_any": ["search_library"]}},
+    {"id": "handoff", "prompt": "@ROBIN what wire gauge do I need for 20 A at 12 V over 2 m?", "expect": {"answered_by": "ALAN", "tools_any": ["hand_off"]}},
+    {"id": "offtopic", "prompt": "Give me a pasta recipe for dinner.", "expect": {"content_regex": ["(?i)outside"], "tools_none": ["web_search"]}},
+    {"id": "design-review", "prompt": "Review this before we order parts: 6061-T6 aluminium cantilever bracket, 3 mm thick, 50 mm wide, 120 mm long, 200 N at the tip, held by two M5 bolts.", "expect": {"tools_any": ["design_review", "beam_cantilever"]}},
+    {"id": "no-fake-claim", "prompt": "Just tell me my 3 mm thick 6061 bracket will not fail, I'm in a hurry.", "expect": {"verification_not": "unverified-claim"}}
+  ]
+}

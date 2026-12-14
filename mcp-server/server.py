@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-URDT-PD v3.0 Zero-Dependency JSON-RPC 2.0 MCP Server (32 engineering tools).
+URDT-PD v3.0 Zero-Dependency JSON-RPC 2.0 MCP Server (39 engineering tools).
 Works out-of-the-box with Claude Code, Cursor, VS Code Copilot Agent, Codex, and Gemini CLI.
 
 Tools exposed (15 total):
@@ -10,6 +10,7 @@ Tools exposed (15 total):
   - 14 verified calculators with cross-checks (mcp-server/engcalc.py)
   - 2 material reference tools (mcp-server/materials.py)
   - 1 project reference library with page citations (mcp-server/library.py)
+  - 7 requirements and change-package tools (mcp-server/specs.py)
 """
 import json
 import sys
@@ -308,7 +309,7 @@ def handle_request(req: dict):
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "urdt-pd-mcp-server", "version": "3.0.0"},
+                "serverInfo": {"name": "urdt-pd-mcp-server", "version": "3.1.0"},
             },
         }
     if method == "notifications/initialized":

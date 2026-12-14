@@ -101,7 +101,7 @@ def eval1_skills_triggers_and_playbooks() -> None:
     assert '3-Step Datasheet Waterfall' in claude_txt and 'GLASS WALL' in claude_txt
 
     print(
-        f"[PASS] Eval 1/6 — Open Agent Skills (<60 lines), 9 YAML negative triggers, Plan-Validate-Execute gates, 16 handbooks & 8 playbooks verified."
+        f"[PASS] Eval 1/8 — Open Agent Skills (<60 lines), 9 YAML negative triggers, Plan-Validate-Execute gates, 16 handbooks & 8 playbooks verified."
     )
 
 
@@ -274,9 +274,9 @@ def eval2_mcp_server_all_15_tools_and_deprecation() -> None:
             check=True,
         )
         resps = {r["id"]: r for r in (json.loads(line) for line in proc.stdout.strip().splitlines())}
-        assert resps[1]["result"]["serverInfo"]["version"] == "3.0.0"
+        assert resps[1]["result"]["serverInfo"]["version"] == "3.1.0"
         listed_tools = [t["name"] for t in resps[2]["result"]["tools"]]
-        assert len(listed_tools) == 32, f"Expected 32 MCP tools, got {len(listed_tools)}: {listed_tools}"
+        assert len(listed_tools) == 39, f"Expected 39 MCP tools, got {len(listed_tools)}: {listed_tools}"
 
         def _unwrap(rid: int) -> dict:
             return json.loads(resps[rid]["result"]["content"][0]["text"])
@@ -312,7 +312,7 @@ def eval2_mcp_server_all_15_tools_and_deprecation() -> None:
         quad_ds = _unwrap(21)
         assert quad_ds["status"] == "PASS" and "VUSB" in quad_ds["results"][0]["snippet"]
 
-    print("[PASS] Eval 2/6 — Live JSON-RPC 2.0 MCP Server verified across all 32 tools + archive/DEPRECATED exclusion filters.")
+    print("[PASS] Eval 2/8 — Live JSON-RPC 2.0 MCP Server verified across all 39 tools + archive/DEPRECATED exclusion filters.")
 
 
 def eval3_comms_governance() -> None:
@@ -341,7 +341,7 @@ def eval3_comms_governance() -> None:
         r_loop = subprocess.run([sys.executable, str(checker), "--log", str(bad_loop)], capture_output=True, text=True)
         assert r_loop.returncode != 0 and "Circuit Breaker" in r_loop.stdout, "Failed to catch 3-iteration circuit-breaker breach!"
 
-    print("[PASS] Eval 3/6 — Inter-department V&V governance verified (clean pass + missing-CC & 3-iteration breach traps caught).")
+    print("[PASS] Eval 3/8 — Inter-department V&V governance verified (clean pass + missing-CC & 3-iteration breach traps caught).")
 
 
 def eval4_auto_verify_hook_and_bom_parity() -> None:
@@ -407,7 +407,7 @@ def eval4_auto_verify_hook_and_bom_parity() -> None:
             "check_bom_budget failed to catch 25% contingency breach!"
         )
 
-    print("[PASS] Eval 4/6 — Auto-verifier hook, dot-folders & unified BOM parity (backups + 25% contingency) verified.")
+    print("[PASS] Eval 4/8 — Auto-verifier hook, dot-folders & unified BOM parity (backups + 25% contingency) verified.")
 
 
 def eval5_domain_packs_and_behavioral_suite() -> None:
@@ -438,7 +438,7 @@ def eval5_domain_packs_and_behavioral_suite() -> None:
     )
     assert r_beh.returncode == 0, f"Behavioral evals dry-run failed: {r_beh.stdout} {r_beh.stderr}"
 
-    print("[PASS] Eval 5/6 — All 4 Modular Domain Packs (`packs/`), BM25 pack search & 45 adversarial behavioral evals verified.")
+    print("[PASS] Eval 5/8 — All 4 Modular Domain Packs (`packs/`), BM25 pack search & 45 adversarial behavioral evals verified.")
 
 
 def eval6_dual_dogfooding_examples_and_regression_cli() -> None:
@@ -498,7 +498,7 @@ def eval6_dual_dogfooding_examples_and_regression_cli() -> None:
         updated = json.loads(tmp_scen.read_text(encoding="utf-8"))
         assert len(updated["behavioral_rubric_cases"]) == 46
 
-    print("[PASS] Eval 6/6 — Dual dogfooding examples (`quadruped-sub30cm` + `smart-thermal-enclosure`) & `capture_regression.py` guards verified.")
+    print("[PASS] Eval 6/8 — Dual dogfooding examples (`quadruped-sub30cm` + `smart-thermal-enclosure`) & `capture_regression.py` guards verified.")
 
 
 def eval7_verified_calculators_and_answer_key() -> None:
@@ -507,7 +507,16 @@ def eval7_verified_calculators_and_answer_key() -> None:
     if r.returncode != 0:
         print(r.stdout + r.stderr)
         raise AssertionError("Eval 7 failed: verified calculator reference cases")
-    print("[PASS] Eval 7/7 — " + r.stdout.strip().replace("[PASS] ", ""))
+    print("[PASS] Eval 7/8 — " + r.stdout.strip().replace("[PASS] ", ""))
+
+
+def eval8_requirements_changes_installer() -> None:
+    """Requirements baseline, change packages and the multi-tool installer."""
+    r = subprocess.run([sys.executable, str(ROOT / "evals" / "test_specs_installer.py")], capture_output=True, text=True, encoding="utf-8")
+    if r.returncode != 0:
+        print(r.stdout + r.stderr)
+        raise AssertionError("Eval 8 failed: requirements / change packages / installer")
+    print("[PASS] Eval 8/8 — " + r.stdout.strip().replace("[PASS] ", ""))
 
 
 def main() -> int:
@@ -518,7 +527,8 @@ def main() -> int:
     eval5_domain_packs_and_behavioral_suite()
     eval6_dual_dogfooding_examples_and_regression_cli()
     eval7_verified_calculators_and_answer_key()
-    print("\n=== ALL URDT-PD v3.0 GOLDEN EVALS PASSED (7/7) ===")
+    eval8_requirements_changes_installer()
+    print("\n=== ALL URDT-PD v3.1 GOLDEN EVALS PASSED (8/8) ===")
     return 0
 
 

@@ -37,6 +37,16 @@ URDT-PD is an assistant, not a certified authority. These layers make its answer
 
 Still check safety-critical, regulated or costly decisions with a qualified engineer and physical tests.
 
+## Working like an engineering team
+| You want to… | What happens |
+| :--- | :--- |
+| Start from a vague idea | ROBIN runs the intake interview: one question card at a time, then saves the decisions and turns success criteria into requirements. |
+| Pin down what the product must do | `req_add` writes checked requirements to `requirements/<area>.md`; `req_validate` (strict before Gate 2) rejects vague or untestable ones. |
+| Change a frozen design | NASH opens a change package (`changes/<name>/`); it can only be archived into the baseline when its delta validates and every task is ticked. |
+| Get a second opinion | `design_review` sends the design to 2-4 independent reviewer agents; findings come back as BLOCKER / MAJOR / MINOR with a GO / NO-GO verdict. |
+| Fix a fault | The owner follows root-cause debugging: observe, compare, test hypotheses, then prove the fix. |
+| Use real CAD / PCB / parts tools | Connect tool servers; the engineers use them for models, measurements, ERC/DRC, simulation and live stock and prices. |
+
 ## The chat view
 - **Title bar:** 🔖 bookmark this session, 🕘 session history (search, rename, delete, bookmarks listed first), ＋ new session.
 - **Under the chat box:** `+` to attach files, folders, the current editor or images; 👥 who answers (Auto or a pinned engineer); the AI model; and the permission mode.
@@ -66,6 +76,8 @@ For Claude, URDT-PD uses prompt caching and adjustable reasoning effort (`urdt-p
 | `urdt-pd.historyBudgetChars` | `120000` | Recent conversation sent to the model; older turns are summarised |
 | `urdt-pd.webSearch` | `on` | Web search and web page reading |
 | `urdt-pd.imageProvider` / `urdt-pd.imageModel` | `auto` / newest | Which service and model generate images |
+| `urdt-pd.mcpServers` | `{}` | External MCP tool servers (same format as Claude Code's `.mcp.json`) |
+| `urdt-pd.anthropicAuth` | `apiKey` | `console` = Anthropic Console sign-in when no key is saved |
 | `urdt-pd.learning` | `true` | Save and use lessons from corrections and benchmark mistakes |
 | `urdt-pd.libraryFolders` | `[]` | Extra folders for the reference library |
 | `urdt-pd.strictScopeFirewall` | `true` | Politely decline clearly off-topic requests without calling the model |
@@ -76,6 +88,15 @@ For Claude, URDT-PD uses prompt caching and adjustable reasoning effort (`urdt-p
 2. Meet the team and connect an AI model (or use the model button under the chat box later).
 3. Optional: click **Set up** on the project line to add project memory, the decision log and verifiers.
 4. Ask a question, for example: *"Check a PLA bracket: 40 N at the end of an 80 mm arm, 12 × 6 mm section."*
+
+## What's new in 0.9.0 — universal and team-grade
+- **External tool servers (MCP):** connect KiCad (ERC/DRC, SPICE simulation), build123d or FreeCAD (real 3D models, measurements, STEP/STL), JLCPCB parts search, or any MCP server with **URDT-PD: Manage Tool Servers**. Their tools appear to the engineers, behind approval cards.
+- **Requirements and engineering changes** (inspired by OpenSpec, adapted for hardware): a requirements baseline in `requirements/*.md` (SHALL + measurable limit + verification method + WHEN/THEN acceptance), checked by `req_validate`; change packages in `changes/<name>/` (proposal, requirement delta, design, tasks) that are validated and archived into the baseline (ECR → ECO).
+- **Intake interview** (inspired by grill-me): for a vague idea, ROBIN asks one multiple-choice question at a time as a card with buttons until mission, limits and success criteria are settled.
+- **Process skills** (inspired by Superpowers): verification gate (no "safe / passes / done" without a fresh check; the chat flags unchecked claims), hardware debugging (root cause before fixes), independent **design review** by 2-4 reviewer agents running in parallel, and change control.
+- **Live skill tests:** 16 scenarios check that the rules actually change the model's behaviour (**URDT-PD: Run Skill Tests**).
+- **Works in other AI tools:** **URDT-PD: Set Up for AI Tools** configures the project for Claude Code, Copilot, Cursor, Codex, Gemini CLI and Antigravity, with the exact Python path (fixes `python3` on Windows). **Open in Claude Code** uses your own Claude Code login.
+- **Anthropic Console sign-in** as an alternative to pasting a Claude API key.
 
 ## What's new in 0.8.0
 - **Verified calculators with independent cross-checks**, a **material reference table** and a **project reference library** with page citations (32 Python tools in total).

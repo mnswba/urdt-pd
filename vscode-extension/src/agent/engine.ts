@@ -12,7 +12,9 @@ import { getPrimaryWorkspaceRoot, readWorkspaceSnapshot } from "../workspaceRead
 import { LessonStore } from "./lessons";
 import { PermissionBroker } from "./permissions";
 import { newId } from "./sessions";
-import { buildToolSpecs, categoryOf, DiffPreviewProvider, modelImages, runTool, titleFor } from "./tools";
+import { buildToolSpecs, categoryOf, DiffPreviewProvider, modelImages, runExternalTool, runTool, titleFor, ToolRun } from "./tools";
+import { ExternalTool, McpHub } from "../mcp/hub";
+import { runDesignReview } from "./review";
 import { getPref } from "../prefs";
 
 function cfg(): vscode.WorkspaceConfiguration {
@@ -133,6 +135,14 @@ If nothing above gives a reliable answer, say so plainly. Never present a guess 
 The <lessons> block lists lessons from earlier corrections and benchmark results. Apply them when they fit. A lesson overrides your general knowledge, but a Tier-1 source or a verified calculator overrides a lesson; if that happens, say the lesson looks wrong.
 When the user corrects you, or a tool shows that something said earlier was wrong, call \`record_lesson\` with one short, general rule (not a story) so the team does not repeat the mistake.
 
+## Working like a professional team
+- Vague or new idea: run the intake grill (ask_user, one multiple-choice question at a time) before designing.
+- Claims ("passes", "safe", "meets REQ-xxx", "done"): follow the verification gate; the chat flags claims made without a check.
+- Faults and failures: follow hardware debugging (root cause before fixes; after 3 failed fixes question the architecture).
+- Before a gate, purchase, fabrication or release, or when asked: call design_review for independent reviewers.
+- Requirements and frozen-design changes: use req_add / req_validate and change packages (change_new, change_validate, change_archive).
+- Tools named "<server>__<tool>" come from external tool servers the user connected (CAD, PCB/ECAD, simulation, parts). Prefer them for real models, ERC/DRC, SPICE simulation, geometry measurements and live part stock or prices.
+
 ## Project memory
 Each user message starts with a <project_memory> block holding the saved project state. When the user settles something (project name, budget, mass cap, CAD tool, an architecture choice, …), save it with \`update_project_state\` (facts) or \`log_decision\` (decisions with rejected alternatives); the user confirms each save with one click. Do not ask again for anything already in memory or in the <conversation_summary>.
 
@@ -150,11 +160,15 @@ Engineering and product development only. Politely decline anything else in one 
 If any team rule below conflicts with the Honesty section, the Honesty section wins.`;
 }
 
+/** Cross-department process skills loaded for every engineer. */
+export const PROCESS_SKILLS = ["urdt-intake-grill", "urdt-verification-gate", "urdt-hw-debugging", "urdt-design-review", "urdt-change-control"];
+
 export function buildStableSystem(extensionPath: string): string {
   const root = resolveContentRoot(extensionPath);
   const claudeMd = readCapped(path.join(root, "CLAUDE.md"), 9000);
   const orch = readCapped(path.join(root, "skills", "urdt-orchestrator", "SKILL.md"), 4000);
-  return [stableCore(), "---\n# Team rules (CLAUDE.md)", claudeMd, "---\n# Orchestrator skill", orch].join("\n\n");
+  const processSkills = PROCESS_SKILLS.map((n) => readCapped(path.join(root, "skills", n, "SKILL.md"), 4000).replace(/^---[\s\S]*?---\s*/, "")).filter(Boolean);
+  return [stableCore(), "---\n# Team rules (CLAUDE.md)", claudeMd, "---\n# Orchestrator skill", orch, "---\n# Process skills (apply whenever they fit)", ...processSkills].join("\n\n");
 }
 
 export function buildLeadSystem(extensionPath: string, lead: EngineerProfile): string {
@@ -284,9 +298,19 @@ function transcriptFor(turns: ChatTurn[]): string {
 const NUMBER_WITH_UNIT =
   /\d(?:[\d,.]*\d)?\s?(?:mm|cm|km|m|µm|kg|g|kn|n|mpa|gpa|kpa|pa|n·m|nm|kw|w|mw|kv|v|mv|ma|a|mah|ah|wh|kwh|°c|k|rpm|hz|khz|mhz|ms|s|min|h|%|psi|bar)\b/i;
 
+/** Claims that need evidence (the verification gate). */
+const CLAIM =
+  /\b(passes|passed|is safe|are safe|safe to use|within (the )?(limits?|spec(ification)?|budget)|meets (the |all )?(requirements?|spec(ification)?|REQ-\d+)|complies|compliant|is verified|verified that|will not fail|won't fail|is sufficient|is adequate|good to go|ready for (fabrication|production|release))\b/i;
+/** Tools whose successful result counts as evidence for a claim. */
+const EVIDENCE = new Set(["req_validate", "change_validate", "run_command", "rollup_bom_budget", "check_voltage_safety", "check_can_bandwidth", "design_review"]);
+
 export function verificationFor(text: string, tools: ToolTrace[]): VerificationState {
   if (tools.some((t) => t.category === "solver" && t.ok)) {
     return "solver";
+  }
+  const evidence = tools.some((t) => t.ok && (EVIDENCE.has(t.name) || t.category === "external"));
+  if (CLAIM.test(text) && !evidence) {
+    return "unverified-claim";
   }
   return NUMBER_WITH_UNIT.test(text) ? "unchecked-numbers" : "none";
 }
@@ -300,6 +324,8 @@ export interface TurnDeps {
   imagesDir: string;
   /** Learned lessons; undefined when learning is turned off. */
   lessons?: LessonStore;
+  /** External MCP tool servers (CAD, ECAD, parts…); optional. */
+  hub?: McpHub;
 }
 
 export interface TurnInput {
@@ -314,6 +340,10 @@ export interface TurnInput {
   attachmentBlock: string;
   /** Benchmark runs answer without lessons, so the score measures the model and tools only. */
   noLessons?: boolean;
+  /** Tool-round limit for this turn (reviewers use a small one). */
+  maxRounds?: number;
+  /** Reviewers cannot start another review. */
+  noReview?: boolean;
   signal: AbortSignal;
   /** Called whenever the live assistant turn or the status line changes. */
   onUpdate: (turn: ChatTurn, status: string) => void;
@@ -437,11 +467,22 @@ export async function runAgentTurn(deps: TurnDeps, input: TurnInput): Promise<Ch
   }
   const webOff = getPref<string>("webSearch", "on") === "off";
   const imagesOff = getPref<string>("imageProvider", "auto") === "off";
-  const specs: ToolSpec[] = buildToolSpecs(mcpTools).filter(
+  let external: ExternalTool[] = [];
+  if (deps.hub) {
+    setStatus("Connecting tool servers…");
+    try {
+      external = await deps.hub.listTools();
+    } catch {
+      external = [];
+    }
+  }
+  const externalByName = new Map(external.map((t) => [t.qualified, t]));
+  const specs: ToolSpec[] = [...buildToolSpecs(mcpTools), ...external.map((t) => t.spec)].filter(
     (s) =>
       !(webOff && (s.name === "web_search" || s.name === "web_fetch" || s.name === "search_papers")) &&
       !(imagesOff && s.name === "generate_image") &&
-      !(!deps.lessons && s.name === "record_lesson")
+      !(!deps.lessons && s.name === "record_lesson") &&
+      !(input.noReview && s.name === "design_review")
   );
   const specByName = new Map(specs.map((s) => [s.name, s]));
 
@@ -465,7 +506,7 @@ export async function runAgentTurn(deps: TurnDeps, input: TurnInput): Promise<Ch
     userParts.push({ type: "image", mime: img.mime, data: img.data });
   }
   const stable = buildStableSystem(deps.extensionPath);
-  const maxRounds = Math.max(1, cfg().get<number>("maxToolRounds", 30));
+  const maxRounds = Math.max(1, input.maxRounds ?? cfg().get<number>("maxToolRounds", 30));
   let handoffs = 0;
 
   for (;;) {
@@ -573,7 +614,7 @@ export async function runAgentTurn(deps: TurnDeps, input: TurnInput): Promise<Ch
         }
         setStatus(`${trace.title}…`);
         const started = Date.now();
-        const run = await runTool(call, specByName.get(call.name), {
+        const toolCtx = {
           auth: deps.auth,
           lessons: input.noLessons ? undefined : deps.lessons,
           wsRoot: getPrimaryWorkspaceRoot(),
@@ -584,7 +625,17 @@ export async function runAgentTurn(deps: TurnDeps, input: TurnInput): Promise<Ch
           extensionPath: deps.extensionPath,
           imagesDir: deps.imagesDir,
           signal: input.signal,
-        });
+        };
+        let run: ToolRun;
+        const ext = externalByName.get(call.name);
+        if (call.name === "design_review" && specByName.has("design_review")) {
+          const r = await runDesignReview(call.args, deps, lead.name, input.signal, runAgentTurn, (st) => setStatus(st));
+          run = { ok: r.ok, approval: "auto", text: r.text };
+        } else if (ext && deps.hub) {
+          run = await runExternalTool(call, ext, deps.hub, toolCtx);
+        } else {
+          run = await runTool(call, specByName.get(call.name), toolCtx);
+        }
         trace.running = false;
         trace.ok = run.ok;
         trace.approval = run.approval;

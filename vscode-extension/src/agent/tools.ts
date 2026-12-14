@@ -9,6 +9,7 @@ import { ImageData, ParsedCall, ToolSpec } from "../llm/types";
 import { McpBridge, McpToolInfo, runAutoVerifyHook } from "../mcpBridge";
 import { evaluateWriteGuard } from "../writeGuards";
 import { ApprovalOutcome, ENGINEERS, EngineerProfile, ToolCategory } from "../types";
+import { ExternalTool, McpHub } from "../mcp/hub";
 import { PermissionBroker } from "./permissions";
 import { LessonStore } from "./lessons";
 import { generateImage, searchPapers, webFetch, webSearch } from "./webImage";
@@ -219,6 +220,33 @@ export const LOCAL_TOOLS: ToolSpec[] = [
     schema: { type: "object", properties: { path: { type: "string" }, caption: { type: "string" } }, required: ["path"] },
   },
   {
+    name: "ask_user",
+    description:
+      "Ask the user ONE multiple-choice question and wait for the answer (shown as a card with buttons; the user can also type their own answer). Use for intake interviews and real decisions only; look things up yourself when files, memory or tools can answer.",
+    schema: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "One clear question." },
+        options: { type: "array", items: { type: "string" }, description: "2-4 concrete answers; put your recommended default first." },
+      },
+      required: ["question", "options"],
+    },
+  },
+  {
+    name: "design_review",
+    description:
+      "Get an independent review of a design, BOM, schematic description, firmware plan or change package from 2-4 other engineers. Each reviewer works separately with fresh context and calculators and returns findings (BLOCKER/MAJOR/MINOR). Use before gates, purchases, fabrication or when the user asks for a review; it costs one model run per reviewer.",
+    schema: {
+      type: "object",
+      properties: {
+        material: { type: "string", description: "What to review: the design details, numbers, file paths in the project, or 'change <name>'." },
+        reviewers: { type: "array", items: { type: "string", enum: ENGINEER_NAMES }, description: "2-4 engineers whose departments the design touches." },
+        focus: { type: "string", description: "Optional: what matters most (e.g. strength and manufacturability)." },
+      },
+      required: ["material", "reviewers"],
+    },
+  },
+  {
     name: "hand_off",
     description:
       "Pass the user's question to the engineer who owns it, when it belongs to another department. Use it before answering, not after. The other engineer then answers instead of you.",
@@ -269,9 +297,24 @@ export function categoryOf(name: string): ToolCategory {
       return "image";
     case "hand_off":
       return "handoff";
+    case "ask_user":
+      return "ask";
+    case "design_review":
+      return "review";
     case "get_project_state":
+    case "req_list":
+    case "req_validate":
+    case "change_list":
+    case "change_validate":
       return "memory-read";
+    case "req_add":
+    case "change_new":
+    case "change_archive":
+      return "memory-write";
     default:
+      if (name.includes("__")) {
+        return "external";
+      }
       if (MCP_MEMORY_WRITE.has(name)) {
         return "memory-write";
       }
@@ -333,6 +376,24 @@ export function titleFor(name: string, args: Record<string, unknown>): string {
       return `Material data: ${short(args.name, 40)}`;
     case "list_materials":
       return "List materials";
+    case "ask_user":
+      return `Question: ${short(args.question, 60)}`;
+    case "design_review":
+      return `Design review by ${Array.isArray(args.reviewers) ? args.reviewers.join(", ") : "reviewers"}`;
+    case "req_add":
+      return `Add requirement: ${short(args.title, 50)}`;
+    case "req_list":
+      return "List requirements";
+    case "req_validate":
+      return "Check requirements";
+    case "change_new":
+      return `Open change: ${short(args.name, 40)}`;
+    case "change_list":
+      return "List changes";
+    case "change_validate":
+      return `Check change: ${short(args.name, 40)}`;
+    case "change_archive":
+      return `Approve change: ${short(args.name, 40)}`;
     case "get_project_state":
       return "Read project memory";
     case "update_project_state":
@@ -340,6 +401,10 @@ export function titleFor(name: string, args: Record<string, unknown>): string {
     case "log_decision":
       return `Log decision: ${short(args.decision, 50)}`;
     default:
+      if (name.includes("__")) {
+        const [server, ...rest] = name.split("__");
+        return `${server}: ${rest.join("__")}`;
+      }
       return `Calculator: ${name}`;
   }
 }
@@ -1185,6 +1250,15 @@ export async function runTool(call: ParsedCall, spec: ToolSpec | undefined, ctx:
         };
       }
 
+      case "ask_user": {
+        const opts = (Array.isArray(a.options) ? a.options.map(String) : []).filter(Boolean).slice(0, 4);
+        if (opts.length < 2) {
+          return { ok: false, approval: "blocked", text: "Give 2-4 options." };
+        }
+        const answer = await ctx.broker.askQuestion(call.id, String(a.question), opts);
+        return { ok: true, approval: "auto", text: `User answered: ${answer}` };
+      }
+
       case "hand_off": {
         const target = ENGINEERS.find((e) => e.name.toUpperCase() === String(a.engineer).toUpperCase());
         if (!target) {
@@ -1212,5 +1286,39 @@ export async function runTool(call: ParsedCall, spec: ToolSpec | undefined, ctx:
     }
   } catch (err) {
     return { ok: false, approval: "auto", text: `Tool error: ${err instanceof Error ? err.message : String(err)}` };
+  }
+}
+
+/** Runs a tool from an external MCP server (after approval) and stores any returned images for the chat. */
+export async function runExternalTool(call: ParsedCall, tool: ExternalTool, hub: McpHub, ctx: ToolContext): Promise<ToolRun> {
+  if (call.parseError) {
+    return { ok: false, approval: "blocked", text: `The arguments were not valid JSON (${call.parseError}).` };
+  }
+  const problem = validateArgs(tool.spec.schema, call.args);
+  if (problem) {
+    return { ok: false, approval: "blocked", text: `Invalid arguments: ${problem}` };
+  }
+  const perm = await ctx.broker.check({
+    toolId: call.id,
+    category: "external",
+    title: titleFor(call.name, call.args),
+    detail: `Tool server "${tool.server}" · ${tool.name}\n${JSON.stringify(call.args, null, 2).slice(0, 1500)}`,
+  });
+  if (perm.outcome === "denied" || perm.outcome === "blocked") {
+    return { ok: false, approval: perm.outcome, text: perm.reason || "Not allowed." };
+  }
+  try {
+    const res = await hub.call(tool, call.args, ctx.signal);
+    const images: Array<ImageData & { path: string }> = [];
+    for (const img of res.images) {
+      fs.mkdirSync(ctx.imagesDir, { recursive: true });
+      const ext = img.mime === "image/jpeg" ? ".jpg" : img.mime === "image/svg+xml" ? ".svg" : "." + (img.mime.split("/")[1] || "png");
+      const file = path.join(ctx.imagesDir, `${tool.server}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString("hex")}${ext}`);
+      fs.writeFileSync(file, Buffer.from(img.data, "base64"));
+      images.push({ ...img, path: file });
+    }
+    return { ok: res.ok, approval: perm.outcome, text: res.text, images };
+  } catch (err) {
+    return { ok: false, approval: perm.outcome, text: `Tool server error: ${err instanceof Error ? err.message : String(err)}` };
   }
 }

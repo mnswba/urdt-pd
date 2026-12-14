@@ -140,7 +140,7 @@
   // ---------------------------------------------------------------------------
   const TOOL_ICON = {
     solver: "🧮", "memory-read": "🗂️", "memory-write": "💾", search: "🔎", "file-read": "📄", "file-write": "✏️",
-    command: "⌨️", app: "🚀", screen: "🖥️", computer: "🖱️", handoff: "🔀", web: "🌐", image: "🎨",
+    command: "⌨️", app: "🚀", screen: "🖥️", computer: "🖱️", handoff: "🔀", web: "🌐", image: "🎨", external: "🔌", ask: "❓", review: "🔎",
   };
   const MODES = {
     ask: { label: "🛡️ Ask first", sub: "Ask before changing files, running commands or using the screen, mouse and keyboard" },
@@ -163,6 +163,16 @@
   // ---------------------------------------------------------------------------
   // Messages
   // ---------------------------------------------------------------------------
+  function questionHtml(q, turn) {
+    const who = turn ? (turn.engineerIcon || "") + " " + (turn.engineerName || "") : "";
+    return '<div class="question"><div class="q-title">' + esc(who) + " asks: " + esc(q.question) + "</div>" +
+      '<div class="q-options">' + q.options.map(function (o, i) {
+        return '<button type="button" class="' + (i === 0 ? "btn-primary" : "btn-secondary") + '" data-action="answerOption" data-id="' + esc(q.id) + '" data-text="' + esc(o) + '">' + esc(o) + "</button>";
+      }).join("") + "</div>" +
+      '<div class="row q-other"><input id="qother-' + esc(q.id) + '" class="input grow" type="text" placeholder="Or type your own answer…"/>' +
+      '<button type="button" class="btn" data-action="answerOther" data-id="' + esc(q.id) + '">Send</button></div></div>';
+  }
+
   function approvalHtml(ap, turn) {
     const who = turn ? (turn.engineerIcon || "") + " " + (turn.engineerName || "") : "The engineer";
     return '<div class="approval"><div class="ap-title">' + esc(who) + " wants to: " + esc(ap.title) + "</div>" +
@@ -191,6 +201,7 @@
   function verificationHtml(t) {
     const solvers = (t.tools || []).filter(function (x) { return x.category === "solver" && x.ok; }).length;
     if (t.verification === "solver") return '<span class="badge ok" title="At least one number in this reply came from a deterministic calculator tool. Expand the 🧮 rows to check inputs and outputs.">✅ Solver-checked · ' + solvers + " calculation" + (solvers === 1 ? "" : "s") + "</span>";
+    if (t.verification === "unverified-claim") return '<span class="badge warn" title="The reply claims something passes, is safe, meets a requirement or is done, but no calculator, verifier, test or review ran in this reply. Ask for the check.">⚠️ Claim not backed by a check</span>';
     if (t.verification === "unchecked-numbers") return '<span class="badge warn" title="This reply contains numbers with units, but no calculator tool ran. Treat them as the engineer\'s own estimate and check them.">⚠️ Numbers not solver-checked</span>';
     return "";
   }
@@ -263,7 +274,8 @@
     const imgs = images.length ? '<div class="deliverables">' + images.map(function (im) {
       return '<img src="' + esc(im.uri) + '" alt="image" title="Click to enlarge" data-action="zoom" data-uri="' + esc(im.uri) + '" data-path="' + esc(im.path) + '"/>';
     }).join("") + "</div>" : "";
-    const aps = (approvals || []).map(function (a) { return approvalHtml(a, t); }).join("");
+    const aps = (approvals || []).map(function (a) { return approvalHtml(a, t); }).join("") +
+      (isLive ? (S.questions || []).map(function (q) { return questionHtml(q, t); }).join("") : "");
     const text = parts.finalText.trim() ? '<div class="md">' + renderMarkdown(stripNameLine(parts.finalText)) + "</div>" : "";
     let legacy = "";
     (t.edits || []).forEach(function (ed) {
@@ -378,6 +390,11 @@
         '<div class="menu-sep"></div>' +
         item("runCommand", "🎓 Learned lessons" + (S.learning ? " (" + S.learning.count + ")" : ""), S.learning && !S.learning.on ? "Learning is off (setting urdt-pd.learning)" : "What the team learned from corrections and mistakes", { cmd: "urdt-pd.reviewLessons" }) +
         item("runCommand", "📊 Accuracy benchmark", "Test the connected model on known-answer engineering problems", { cmd: "urdt-pd.runBenchmark" }) +
+        item("runCommand", "🧪 Skill tests", "Check that the team's rules change what the model does (live)", { cmd: "urdt-pd.runSkillTests" }) +
+        '<div class="menu-sep"></div>' +
+        item("runCommand", "🔌 Tool servers" + (S.toolServers ? " (" + S.toolServers.configured + ")" : ""), S.toolServers && S.toolServers.failed.length ? "Not starting: " + S.toolServers.failed.join(", ") : "Connect KiCad, build123d, FreeCAD, parts search or any MCP server", { cmd: "urdt-pd.manageToolServers" }) +
+        item("runCommand", "🧰 Set up for AI tools", "Use this team in Claude Code, Cursor, Copilot, Codex, Gemini CLI, Antigravity", { cmd: "urdt-pd.setupAiTools" }) +
+        item("runCommand", "🟧 Open in Claude Code", "Work with the team in Claude Code using your own Claude Code login", { cmd: "urdt-pd.openInClaudeCode" }) +
         item("showWelcome", "👥 Meet the team", "", {});
     }
     return '<div class="popover" role="menu">' + inner + "</div>";
@@ -454,6 +471,11 @@
         '<div class="row"><input id="cKey" class="input grow" type="password" autocomplete="off" value="' + esc(ui.connector.key) + '" placeholder="' + esc(st.hasKey ? "Saved: " + st.maskedKey + " (paste to replace)" : meta.keyPlaceholder) + '" />' +
         (st.hasKey ? '<button type="button" class="btn" data-action="clearKey" title="Remove saved key">✕</button>' : "") +
         '</div><button type="button" class="link-btn" data-action="openUrl" data-url="' + esc(meta.keyUrl) + '">Get a ' + esc(meta.shortLabel) + " key →</button>";
+    }
+    if (pid === "anthropic") {
+      keyBlock += S.anthropicConsole
+        ? '<div class="small">✅ Using Anthropic Console sign-in when no key is saved. <button type="button" class="link-btn" data-action="runCommand" data-cmd="urdt-pd.anthropicConsoleLogin">Sign in again</button></div>'
+        : '<div class="small muted">No key? <button type="button" class="link-btn" data-action="runCommand" data-cmd="urdt-pd.anthropicConsoleLogin">Sign in with an Anthropic Console account</button> (browser sign-in, API billing).</div>';
     }
     const ollama = pid === "ollama" ? '<label class="field-label" for="cOllama">Ollama address</label><input id="cOllama" class="input" type="text" value="' + esc(ui.connector.ollamaBaseUrl || S.connection.ollamaBaseUrl) + '" />' : "";
     const test = ui.connector.test;
@@ -610,6 +632,14 @@
     runEvals: function () { ui.popover = ""; render(); post({ type: "runEvals" }); },
     initWorkspace: function () { ui.popover = ""; render(); post({ type: "initWorkspace" }); },
     showWelcome: function () { ui.popover = ""; ui.modal = "welcome1"; render(); },
+    answerOption: function (b) {
+      b.disabled = true;
+      post({ type: "answer", id: b.getAttribute("data-id"), text: b.getAttribute("data-text") });
+    },
+    answerOther: function (b) {
+      const el = document.getElementById("qother-" + b.getAttribute("data-id"));
+      if (el && el.value.trim()) post({ type: "answer", id: b.getAttribute("data-id"), text: el.value.trim() });
+    },
     approve: function (b) {
       b.disabled = true;
       post({ type: "approval", id: b.getAttribute("data-id"), decision: b.getAttribute("data-decision") });
@@ -738,6 +768,11 @@
       }
       return;
     }
+    if (t && t.id && t.id.indexOf("qother-") === 0 && ev.key === "Enter" && t.value.trim()) {
+      ev.preventDefault();
+      post({ type: "answer", id: t.id.slice(7), text: t.value.trim() });
+      return;
+    }
     if (t && t.id === "input" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
       ev.preventDefault();
       send();
@@ -793,6 +828,7 @@
       if (!S) return;
       S.live = msg.live;
       S.approvals = msg.approvals || [];
+      S.questions = msg.questions || [];
       renderLive();
     } else if (msg.type === "models") {
       if (msg.provider === connProvider()) {

@@ -3,6 +3,8 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { AuthManager } from "./authManager";
 import { UrdtChatViewProvider } from "./chatView";
+import { anthropicConsoleLogin, manageToolServers, openInClaudeCode, runInstaller, setupAiTools } from "./integrations";
+import { McpHub } from "./mcp/hub";
 import { McpBridge } from "./mcpBridge";
 import { registerUrdtMcpProvider, resolvePythonCommand } from "./mcpProvider";
 import { ENGINEERS } from "./types";
@@ -20,8 +22,9 @@ export function activate(context: vscode.ExtensionContext): void {
   initPrefs(context.globalState);
   const auth = new AuthManager(context);
   const mcp = new McpBridge(context.extensionPath);
-  const chat = new UrdtChatViewProvider(context, { auth, mcp });
-  context.subscriptions.push(mcp, chat);
+  const hub = new McpHub();
+  const chat = new UrdtChatViewProvider(context, { auth, mcp, hub });
+  context.subscriptions.push(mcp, chat, hub);
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(UrdtChatViewProvider.viewType, chat, {
@@ -45,11 +48,17 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("urdt-pd.connectModel", () => chat.connectModel()),
     vscode.commands.registerCommand("urdt-pd.refreshCockpit", () => chat.refresh()),
     vscode.commands.registerCommand("urdt-pd.runBenchmark", () => chat.runBenchmark()),
+    vscode.commands.registerCommand("urdt-pd.runSkillTests", () => chat.runSkillTests()),
+    vscode.commands.registerCommand("urdt-pd.manageToolServers", () => manageToolServers(hub)),
+    vscode.commands.registerCommand("urdt-pd.setupAiTools", () => setupAiTools(context.extensionPath)),
+    vscode.commands.registerCommand("urdt-pd.openInClaudeCode", () => openInClaudeCode(context.extensionPath)),
+    vscode.commands.registerCommand("urdt-pd.anthropicConsoleLogin", () => anthropicConsoleLogin()),
     vscode.commands.registerCommand("urdt-pd.reviewLessons", () => chat.reviewLessons()),
 
     vscode.commands.registerCommand("urdt-pd.initWorkspace", async () => {
       const ok = await initializeWorkspace(context.extensionUri);
       if (ok) {
+        await runInstaller(context.extensionPath, ["claude", "copilot"]);
         mcp.restart();
         chat.refresh();
       }
@@ -100,6 +109,9 @@ export function activate(context: vscode.ExtensionContext): void {
       if (e.affectsConfiguration("urdt-pd")) {
         if (e.affectsConfiguration("urdt-pd.pythonPath")) {
           mcp.restart();
+        }
+        if (e.affectsConfiguration("urdt-pd.mcpServers")) {
+          hub.restart();
         }
         refresh();
       }

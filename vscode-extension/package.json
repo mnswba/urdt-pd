@@ -1,8 +1,8 @@
 {
   "name": "urdt-pd",
   "displayName": "URDT-PD",
-  "description": "United Research Design Team · Product Development: an AI engineering team for hardware product development. The engineer who owns your question answers, using verified calculators with independent cross-checks, your own reference library with page citations, research-paper search and ranked web sources. It learns from your corrections, measures its own accuracy on known-answer problems, works with your files and installed software (with your approval), and generates images. Works with Claude, OpenAI, Gemini, OpenRouter, Ollama or VS Code's built-in models.",
-  "version": "0.8.0",
+  "description": "United Research Design Team · Product Development: an AI engineering team for hardware products. The engineer who owns your question answers, with verified calculators, your reference library, research papers and ranked sources; requirements and engineering change packages; intake interviews; independent design reviews; external tool servers (KiCad, CAD, parts search); accuracy benchmark, skill tests and learning. Works in its own chat or in Claude Code, Copilot, Cursor, Codex, Gemini CLI and Antigravity.",
+  "version": "0.9.0",
   "publisher": "mnswba",
   "icon": "media/icon.png",
   "engines": {
@@ -119,6 +119,31 @@
         "command": "urdt-pd.reviewLessons",
         "title": "URDT-PD: Review Learned Lessons",
         "icon": "$(mortar-board)"
+      },
+      {
+        "command": "urdt-pd.runSkillTests",
+        "title": "URDT-PD: Run Skill Tests (live)",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "urdt-pd.manageToolServers",
+        "title": "URDT-PD: Manage Tool Servers (MCP)…",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "urdt-pd.setupAiTools",
+        "title": "URDT-PD: Set Up for AI Tools…",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "urdt-pd.openInClaudeCode",
+        "title": "URDT-PD: Open in Claude Code",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "urdt-pd.anthropicConsoleLogin",
+        "title": "URDT-PD: Sign In with Anthropic Console",
+        "icon": "$(account)"
       }
     ],
     "menus": {
@@ -172,6 +197,26 @@
           "command": "urdt-pd.runBenchmark",
           "when": "view == urdt-pd.cockpitView",
           "group": "overflow@6"
+        },
+        {
+          "command": "urdt-pd.manageToolServers",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@7"
+        },
+        {
+          "command": "urdt-pd.setupAiTools",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@8"
+        },
+        {
+          "command": "urdt-pd.openInClaudeCode",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@9"
+        },
+        {
+          "command": "urdt-pd.runSkillTests",
+          "when": "view == urdt-pd.cockpitView",
+          "group": "overflow@10"
         }
       ],
       "commandPalette": [
@@ -325,6 +370,54 @@
           },
           "default": [],
           "description": "Extra folders searched by the reference library (books, standards, papers, datasheets as PDF/Markdown/text), in addition to the project's library/, datasheets/, references/ and docs/ folders. PDF search needs Python's pypdf (pip install pypdf)."
+        },
+        "urdt-pd.mcpServers": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "env": {
+                "type": "object"
+              },
+              "cwd": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true
+              },
+              "timeoutSec": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
+          "markdownDescription": "External MCP tool servers the engineers can use (KiCad, build123d, FreeCAD, parts search, …), in the same format as Claude Code's `.mcp.json`. Easiest: run **URDT-PD: Manage Tool Servers**. Each call asks for approval unless the permission mode is Bypass; servers only start in a trusted folder."
+        },
+        "urdt-pd.anthropicAuth": {
+          "type": "string",
+          "enum": [
+            "apiKey",
+            "console"
+          ],
+          "default": "apiKey",
+          "enumDescriptions": [
+            "Use the API key saved in the model dialog",
+            "Use an Anthropic Console browser sign-in (`ant auth login`) when no key is saved"
+          ],
+          "description": "How Claude requests are authenticated."
         }
       }
     }

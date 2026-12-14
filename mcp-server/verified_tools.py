@@ -2,6 +2,7 @@
 import engcalc
 import library
 import materials
+import specs
 
 N = {"type": "number"}
 
@@ -141,6 +142,44 @@ TOOLS = [
     },
 ]
 
+SCENARIO = {"type": "object", "properties": {"name": {"type": "string"}, "when": {"type": "string"}, "then": {"type": "string"}}, "required": ["when", "then"]}
+WS = {"workspace_dir": {"type": "string"}}
+
+TOOLS += [
+    {
+        "name": "req_add",
+        "description": "Add a requirement to the baseline (requirements/<area>.md). It must use SHALL, be measurable, name a verification method (Test/Analysis/Inspection/Demonstration), an owner engineer and at least one WHEN/THEN acceptance scenario; otherwise nothing is written and the issues are returned.",
+        "inputSchema": _obj(
+            {
+                "title": {"type": "string"}, "statement": {"type": "string", "description": "One binding sentence with SHALL and a measurable limit"},
+                "verification": {"type": "string", "enum": ["Test", "Analysis", "Inspection", "Demonstration"]},
+                "owner": {"type": "string", "enum": ["ROBIN", "NASH", "ABDUL", "LEO", "ALAN", "WADE", "MANDY", "Dr. DU"]},
+                "acceptance": {"type": "array", "items": SCENARIO}, "area": {"type": "string", "description": "file name, e.g. power, locomotion (default system)"},
+                "rationale": {"type": "string"}, "status": {"type": "string", "enum": ["Draft", "Baselined"]}, "req_id": {"type": "string"}, **WS,
+            },
+            ["title", "statement", "verification", "owner", "acceptance"],
+        ),
+    },
+    {"name": "req_list", "description": "List the requirements baseline (id, title, area, owner, verification, status, statement).", "inputSchema": _obj({"area": {"type": "string"}, **WS}, [])},
+    {
+        "name": "req_validate",
+        "description": "Check every requirement: SHALL wording, measurable criterion, no vague words, one SHALL each, verification method, owner, status, WHEN/THEN acceptance, unique ids. strict=true also needs rationale and measurable THEN results.",
+        "inputSchema": _obj({"strict": {"type": "boolean"}, **WS}, []),
+    },
+    {
+        "name": "change_new",
+        "description": "Open an engineering change package (ECR) in changes/<name>/ with proposal, requirements delta (ADDED/MODIFIED/REMOVED), design and task checklist.",
+        "inputSchema": _obj({"name": {"type": "string", "description": "kebab-case"}, "why": {"type": "string"}, "what_changes": {"type": "string"}, "affected_requirements": {"type": "array", "items": {"type": "string"}}, **WS}, ["name", "why", "what_changes"]),
+    },
+    {"name": "change_list", "description": "List open and archived change packages with task progress.", "inputSchema": _obj({**WS}, [])},
+    {"name": "change_validate", "description": "Validate a change package: delta format and quality, ids against the baseline, task progress, readiness to archive.", "inputSchema": _obj({"name": {"type": "string"}, **WS}, ["name"])},
+    {
+        "name": "change_archive",
+        "description": "Approve a validated change whose tasks are all ticked: merge its requirement delta into the baseline and move it to changes/archive (ECR becomes ECO).",
+        "inputSchema": _obj({"name": {"type": "string"}, **WS}, ["name"]),
+    },
+]
+
 DISPATCH = {
     "section_properties": engcalc.section_properties,
     "beam_simply_supported": engcalc.beam_simply_supported,
@@ -159,4 +198,11 @@ DISPATCH = {
     "get_material": materials.get_material,
     "list_materials": materials.list_materials,
     "search_library": library.search_library,
+    "req_add": specs.req_add,
+    "req_list": specs.req_list,
+    "req_validate": specs.req_validate,
+    "change_new": specs.change_new,
+    "change_list": specs.change_list,
+    "change_validate": specs.change_validate,
+    "change_archive": specs.change_archive,
 }

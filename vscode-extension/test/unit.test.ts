@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
-import { buildHistory, checkScopeFirewall, runAgentTurn, toolLogLine, verificationFor } from "../src/agent/engine";
+import { buildHistory, checkScopeFirewall, PROCESS_SKILLS, runAgentTurn, toolLogLine, verificationFor } from "../src/agent/engine";
 import { PermissionBroker } from "../src/agent/permissions";
 import { routeMessage } from "../src/agent/router";
 import { SessionStore } from "../src/agent/sessions";
@@ -17,6 +17,11 @@ import { htmlToText, parseArxiv, parseDuckDuckGo, rankHits, sourceTier } from ".
 import { LessonStore } from "../src/agent/lessons";
 import { isCorrect, parseAnswer, reportMarkdown } from "../src/agent/benchmark";
 import { getPref, initPrefs, setPref } from "../src/prefs";
+import { McpHub, qualifiedName, convertContent } from "../src/mcp/hub";
+import { ReadOnlyBroker } from "../src/agent/permissions";
+import { checkTurn, toRegExp } from "../src/agent/skilltests";
+import { countFindings } from "../src/agent/review";
+import { categoryOf } from "../src/agent/tools";
 import { ChatSession, ChatTurn, ENGINEERS, ToolTrace } from "../src/types";
 
 const stub = vscode as unknown as { __config: Record<string, unknown>; __state: { workspaceRoot: string | null; trusted: boolean } };
@@ -422,7 +427,7 @@ test("agent turn: streams, calls the real solver, replays thinking, earns the so
 async function turnWith(
   replies: Response[],
   lead: string,
-  opts: { signal?: AbortSignal; broker?: PermissionBroker; secret?: (k: string) => string | undefined; lessons?: LessonStore; question?: string } = {}
+  opts: { signal?: AbortSignal; broker?: PermissionBroker; secret?: (k: string) => string | undefined; lessons?: LessonStore; question?: string; hub?: McpHub } = {}
 ) {
   const ws = tempWorkspace();
   stub.__config.aiProvider = "anthropic";
@@ -445,7 +450,7 @@ async function turnWith(
   session.turns.push(userTurn);
   try {
     const turn = await runAgentTurn(
-      { extensionPath: EXT_PATH, auth: new AuthManager(ctx), mcp, broker: opts.broker || new PermissionBroker(() => undefined), preview: new DiffPreviewProvider(), imagesDir: path.join(ws, ".images"), lessons: opts.lessons },
+      { extensionPath: EXT_PATH, auth: new AuthManager(ctx), mcp, broker: opts.broker || new PermissionBroker(() => undefined), preview: new DiffPreviewProvider(), imagesDir: path.join(ws, ".images"), lessons: opts.lessons, hub: opts.hub },
       {
         session,
         userTurn,
@@ -856,6 +861,166 @@ test("benchmark problems route to the department that owns them", () => {
   assert.ok(wrong.length <= 3, `routing misses: ${wrong.join(", ")}`);
 });
 
+// ---------------------------------------------------------------------------
+// 0.9.0: external tool servers, intake questions, design review, claims, skill tests
+// ---------------------------------------------------------------------------
+
+const FAKE_SERVER = path.join(EXT_PATH, "test", "fake-mcp-server.js");
+
+test("tool servers: paged tool list, text and image results, a broken server is isolated", async () => {
+  tempWorkspace();
+  stub.__config.mcpServers = {
+    fake: { command: process.execPath, args: [FAKE_SERVER] },
+    broken: { command: "definitely-not-a-real-command-xyz" },
+    off: { command: process.execPath, args: [FAKE_SERVER], enabled: false },
+  };
+  const hub = new McpHub();
+  try {
+    const tools = await hub.listTools();
+    assert.deepStrictEqual(tools.map((t) => t.qualified).sort(), ["fake__fail_tool", "fake__measure_part", "fake__render_preview"]);
+    assert.ok(hub.failureReport().broken, "broken server reported");
+    assert.ok(!tools.some((t) => t.server === "off"), "disabled server not started");
+    const m = await hub.call(tools.find((t) => t.name === "measure_part")!, { part: "bracket" }, new AbortController().signal);
+    assert.ok(m.ok && /1234 mm3/.test(m.text));
+    const r = await hub.call(tools.find((t) => t.name === "render.preview")!, {}, new AbortController().signal);
+    assert.strictEqual(r.images.length, 1);
+    const f = await hub.call(tools.find((t) => t.name === "fail_tool")!, {}, new AbortController().signal);
+    assert.ok(!f.ok);
+  } finally {
+    hub.dispose();
+    delete stub.__config.mcpServers;
+  }
+  assert.strictEqual(qualifiedName("my server", "do.thing"), "my_server__do_thing");
+  assert.strictEqual(convertContent({ content: [], structuredContent: { a: 1 } }).text.includes('"a": 1'), true);
+  assert.strictEqual(categoryOf("kicad__run_drc"), "external");
+});
+
+test("agent turn: an external CAD tool runs after approval and its image is kept", async () => {
+  stub.__config.mcpServers = { cad: { command: process.execPath, args: [FAKE_SERVER] } };
+  stub.__config.permissionMode = "bypass";
+  const hub = new McpHub();
+  try {
+    const { turn, bodies } = await turnWith(
+      [
+        claudeReply([{ type: "tool_use", id: "toolu_x", name: "cad__render_preview", input: {} }], "tool_use"),
+        claudeReply([{ type: "text", text: "Preview ready." }], "end_turn"),
+      ],
+      "ABDUL",
+      { hub }
+    );
+    assert.ok((bodies[0].tools as Array<{ name: string }>).some((t) => t.name === "cad__measure_part"), "external tools offered to the model");
+    const tr = turn.tools!.find((t) => t.name === "cad__render_preview")!;
+    assert.strictEqual(tr.category, "external");
+    assert.ok(tr.ok && tr.images && tr.images.length === 1 && fs.existsSync(tr.images[0]));
+    const result = (bodies[1].messages as Array<{ content: Array<{ type: string; content?: Array<{ type: string }> }> }>).slice(-1)[0].content[0];
+    assert.ok(result.content!.some((c) => c.type === "image"), "image sent back to the model");
+  } finally {
+    hub.dispose();
+    delete stub.__config.mcpServers;
+    stub.__config.permissionMode = "ask";
+  }
+});
+
+test("external tools are refused in Restricted Mode and in read-only runs", async () => {
+  stub.__state.trusted = false;
+  stub.__config.mcpServers = { fake: { command: process.execPath, args: [FAKE_SERVER] } };
+  const hub = new McpHub();
+  assert.strictEqual((await hub.listTools()).length, 0, "no servers start in an untrusted folder");
+  stub.__state.trusted = true;
+  hub.dispose();
+  delete stub.__config.mcpServers;
+  const ro = new ReadOnlyBroker();
+  assert.strictEqual((await ro.check({ toolId: "x", category: "external", title: "", detail: "" })).outcome, "denied");
+  assert.strictEqual((await ro.check({ toolId: "x", category: "solver", title: "", detail: "" })).outcome, "auto");
+  assert.strictEqual((await ro.check({ toolId: "x", category: "file-read", title: "", detail: "", insideWorkspace: false })).outcome, "denied");
+  assert.match(await ro.askQuestion(), /no user/);
+});
+
+test("agent turn: ask_user shows a question card and returns the user's choice", async () => {
+  let broker!: PermissionBroker;
+  broker = new PermissionBroker(() => {
+    const q = broker.pendingQuestions[0];
+    if (q) {
+      assert.deepStrictEqual(q.options, ["Indoor demo", "Outdoor rough terrain"]);
+      setTimeout(() => broker.answer(q.id, q.options[1]), 0);
+    }
+  });
+  const { turn, bodies } = await turnWith(
+    [
+      claudeReply([{ type: "tool_use", id: "toolu_q", name: "ask_user", input: { question: "Where will it work?", options: ["Indoor demo", "Outdoor rough terrain"] } }], "tool_use"),
+      claudeReply([{ type: "text", text: "Outdoor it is." }], "end_turn"),
+    ],
+    "ROBIN",
+    { broker }
+  );
+  const tr = turn.tools!.find((t) => t.name === "ask_user")!;
+  assert.strictEqual(tr.category, "ask");
+  assert.match(tr.output, /User answered: Outdoor rough terrain/);
+  assert.match(JSON.stringify(bodies[1].messages), /Outdoor rough terrain/);
+});
+
+test("agent turn: design_review runs independent reviewers in parallel and aggregates findings", async () => {
+  const reviewerReply = (sev: string) => claudeReply([{ type: "text", text: `| Severity | Issue | Evidence | Fix |\n|---|---|---|---|\n| ${sev} | Thin flange | FOS 1.1 | 4 mm |` }], "end_turn");
+  const { turn, bodies } = await turnWith(
+    [
+      claudeReply([{ type: "tool_use", id: "toolu_r", name: "design_review", input: { material: "6061 bracket 3 mm, 200 N tip", reviewers: ["ABDUL", "LEO"] } }], "tool_use"),
+      reviewerReply("BLOCKER"),
+      reviewerReply("MINOR"),
+      claudeReply([{ type: "text", text: "Fix the flange first." }], "end_turn"),
+    ],
+    "ROBIN"
+  );
+  const tr = turn.tools!.find((t) => t.name === "design_review")!;
+  assert.strictEqual(tr.category, "review");
+  assert.match(tr.output, /1 blocker, 0 major, 1 minor → NO-GO/);
+  assert.match(tr.output, /ABDUL[\s\S]*LEO|LEO[\s\S]*ABDUL/);
+  const reviewerSystems = bodies.slice(1, 3).map((b) => (b.system as Array<{ text: string }>)[1].text);
+  assert.ok(reviewerSystems.some((t) => /Lead for this turn: 📐 ABDUL/.test(t)) && reviewerSystems.some((t) => /Lead for this turn: 🔧 LEO/.test(t)), "each reviewer runs as its own engineer");
+  assert.ok(bodies.slice(1, 3).every((b) => !(b.tools as Array<{ name: string }>).some((t) => t.name === "design_review")), "reviewers cannot start another review");
+  assert.deepStrictEqual(countFindings("| BLOCKER | a |\n| MAJOR | b |\n| major | c |"), { blocker: 1, major: 2, minor: 0 });
+});
+
+test("verification gate: claims without a check are flagged", () => {
+  const solver: ToolTrace = { id: "1", name: "beam_cantilever", title: "", category: "solver", input: {}, output: "", ok: true, durationMs: 1 };
+  const validate: ToolTrace = { id: "2", name: "req_validate", title: "", category: "memory-read", input: {}, output: "", ok: true, durationMs: 1 };
+  assert.strictEqual(verificationFor("The bracket is safe to use.", []), "unverified-claim");
+  assert.strictEqual(verificationFor("All requirements meets the requirements now", [validate]), "none");
+  assert.strictEqual(verificationFor("The bracket is safe: stress 40 MPa.", [solver]), "solver");
+  assert.strictEqual(verificationFor("Here are three concept options.", []), "none");
+});
+
+test("requirement and change tools have the right permission categories", () => {
+  assert.strictEqual(categoryOf("req_add"), "memory-write");
+  assert.strictEqual(categoryOf("change_archive"), "memory-write");
+  assert.strictEqual(categoryOf("req_validate"), "memory-read");
+  assert.strictEqual(categoryOf("ask_user"), "ask");
+  assert.strictEqual(categoryOf("design_review"), "review");
+});
+
+test("process skills exist, are short and are loaded for every engineer", () => {
+  for (const n of PROCESS_SKILLS) {
+    const f = path.join(EXT_PATH, "..", "skills", n, "SKILL.md");
+    const txt = fs.readFileSync(f, "utf-8");
+    assert.ok(txt.startsWith("---\nname: " + n), `${n} frontmatter`);
+    assert.ok(/Use when[\s\S]*Do NOT use for[\s\S]*route/.test(txt), `${n} triggers`);
+    assert.ok(txt.split("\n").length < 60, `${n} under 60 lines`);
+  }
+});
+
+test("skill tests: scenario checks and offline routing expectations", () => {
+  const data = JSON.parse(fs.readFileSync(path.join(EXT_PATH, "..", "evals", "skill_tests.json"), "utf-8")) as { scenarios: Array<{ id: string; prompt: string; expect: { route?: string } }> };
+  assert.ok(data.scenarios.length >= 15);
+  const misroutes = data.scenarios.filter((s) => s.expect.route && routeMessage(s.prompt).engineer.name !== s.expect.route).map((s) => `${s.id}→${routeMessage(s.prompt).engineer.name}`);
+  assert.deepStrictEqual(misroutes, [], "scenario routes match the router");
+  assert.ok(toRegExp("(?i)PASS").test("pass"));
+  const turn: ChatTurn = {
+    id: "t", role: "assistant", content: "Stress is 40 MPa", engineerName: "ABDUL", timestamp: "", verification: "solver",
+    tools: [{ id: "a", name: "beam_cantilever", title: "", category: "solver", input: {}, output: "", ok: true, durationMs: 1 }],
+  };
+  assert.deepStrictEqual(checkTurn(turn, "ABDUL", { route: "ABDUL", tools_any: ["beam_cantilever"], verification: "solver", content_regex: ["MPa"] }), []);
+  assert.strictEqual(checkTurn(turn, "LEO", { route: "ABDUL", tools_none: ["beam_cantilever"] }).length, 2);
+});
+
 test("PowerShell helper scripts parse without errors (not executed)", async () => {
   if (process.platform !== "win32") {
     return;
@@ -885,12 +1050,12 @@ test("find_installed_apps runs (read-only)", async () => {
   assert.match(r.text, /Visual Studio Code/i);
 });
 
-test("tool specs include the 32 Python tools without workspace_dir", async () => {
+test("tool specs include the 39 Python tools without workspace_dir", async () => {
   tempWorkspace();
   const mcp = new McpBridge(EXT_PATH);
   try {
     const specs = buildToolSpecs(await mcp.listTools());
-    assert.ok(specs.length >= LOCAL_TOOLS.length + 32, `got ${specs.length}`);
+    assert.ok(specs.length >= LOCAL_TOOLS.length + 39, `got ${specs.length}`);
     assert.ok(specs.some((s) => s.name === "beam_simply_supported") && specs.some((s) => s.name === "search_library"));
     assert.ok(specs.some((s) => s.name === "log_decision"));
   } finally {

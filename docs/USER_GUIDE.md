@@ -1,4 +1,4 @@
-# URDT-PD user guide (extension 0.8.0)
+# URDT-PD user guide (extension 0.9.0)
 
 URDT-PD is an AI engineering team in the VS Code sidebar. You ask in plain words; the engineer who owns the question answers, using calculators, your own documents and checked sources.
 
@@ -6,10 +6,10 @@ URDT-PD is an AI engineering team in the VS Code sidebar. You ask in plain words
 
 **From a `.vsix` file**
 1. In VS Code open the Extensions view (`Ctrl+Shift+X`).
-2. Click **…** (top right of the panel) → **Install from VSIX…** and choose `urdt-pd-0.8.0.vsix`.
+2. Click **…** (top right of the panel) → **Install from VSIX…** and choose `urdt-pd-0.9.0.vsix`.
 3. Run **Developer: Reload Window** (`Ctrl+Shift+P`). Reload after every update, otherwise VS Code can keep running the old version.
 
-**From the command line:** `code --install-extension urdt-pd-0.8.0.vsix`, then reload the window.
+**From the command line:** `code --install-extension urdt-pd-0.9.0.vsix`, then reload the window.
 
 **Requirements:** VS Code 1.99 or newer, and Python 3.10 or newer (for the calculators and the reference library). PDF search also needs `pip install pypdf`.
 
@@ -40,7 +40,22 @@ URDT-PD is an AI engineering team in the VS Code sidebar. You ask in plain words
 
 Safety-critical, regulated or expensive decisions still need a qualified engineer and physical tests.
 
-## 5. Troubleshooting
+## 5. Team process
+- **New idea:** just describe it. ROBIN asks one question at a time (click an option or type your own) and records the decisions.
+- **Requirements:** ask "add a requirement that…". Requirements live in `requirements/<area>.md`. Ask "check the requirements" before Gate 2.
+- **Changing a frozen design:** ask NASH to "open a change for…". Edit `changes/<name>/requirements_delta.md` and tick `tasks.md`; the change is merged into the baseline only when it validates and all tasks are done.
+- **Reviews:** ask "review this design before we order parts". Independent reviewers report BLOCKER / MAJOR / MINOR findings and a GO / NO-GO verdict.
+- **Faults:** describe the symptom; the engineer asks for measurements and tests hypotheses before suggesting a fix.
+- **Unchecked claims:** if a reply says "safe", "passes" or "done" without a check, it shows ⚠️ *Claim not backed by a check*; ask for the check.
+
+## 6. Connecting tools and other AI apps
+- **Tool servers:** project menu → **Tool servers** (or **URDT-PD: Manage Tool Servers**) → *Add*. Presets: build123d CAD, KiCad (kicad-mcp-pro), FreeCAD, JLCPCB parts; or any MCP server command. Most presets need [uv](https://docs.astral.sh/uv/) (`uvx`) and the program itself (KiCad, FreeCAD). Use *Restart all and test* to see which servers start.
+- **Other AI tools:** project menu → **Set up for AI tools**, or from a terminal: `python scripts/urdt_install.py --target <project> --tools claude,copilot,cursor,codex,gemini,antigravity`.
+- **Claude Code with your own login:** project menu → **Open in Claude Code** (needs Claude Code installed).
+- **Claude without an API key:** in the model dialog choose Claude → *Sign in with an Anthropic Console account* (runs `ant auth login`; API billing).
+- **Check the team's behaviour:** **URDT-PD: Run Skill Tests** (16 live scenarios; costs model requests).
+
+## 7. Troubleshooting
 | Problem | Fix |
 | :--- | :--- |
 | "…is not a registered configuration" | Reload the window after installing an update. From 0.8.0 the chat keeps your choice even if VS Code refuses the write. |
@@ -48,14 +63,15 @@ Safety-critical, regulated or expensive decisions still need a qualified enginee
 | Library finds no PDFs | `pip install pypdf`, then ask again (the index refreshes automatically). |
 | Calculators unavailable | Install Python 3.10+, or set `urdt-pd.pythonPath`. |
 | The model sends nothing for a long time | Raise `urdt-pd.requestIdleTimeoutSec`, or choose a faster model. |
+| A tool server shows "Not starting" | Install its prerequisites (uv, KiCad, FreeCAD add-on), then *Restart all and test*; details are in the output panel. |
 | Commands or file writes are refused | The folder is in Restricted Mode: trust it, or use a different folder. |
 
-## 6. For maintainers: build and publish an update
+## 8. For maintainers: build and publish an update
 ```bash
 cd vscode-extension
 npm install
 npm test                 # typecheck + offline tests + webview smoke test
-python ../evals/run_evals.py   # 7/7 repository evals, including the calculator reference cases
+python ../evals/run_evals.py   # 8/8 repository evals (calculators, requirements, installer, …)
 npm run package          # builds urdt-pd-<version>.vsix
 ```
 Publish: on https://marketplace.visualstudio.com/manage/publishers/mnswba open **URDT-PD → … → Update** and upload the new `.vsix` (the version in `package.json` must be higher than the published one).

@@ -167,5 +167,26 @@ $("#tImage").dispatchEvent(new w.Event("change", { bubbles: true }));
 assert.deepStrictEqual(JSON.parse(JSON.stringify(posted.slice(-1)[0])), { type: "setToolSetting", key: "imageProvider", value: "gemini" });
 click($('[data-action="closeModal"]'));
 
+// ---- v0.9: question card (intake grill), unchecked-claim badge, tool-server menu ----
+const qturn = { id: "QL", role: "assistant", content: "", engineerName: "ROBIN", engineerIcon: "🧭", segments: [], tools: [], imageUris: [] };
+send({ type: "state", state: { ...state, busy: true, live: { turn: qturn, status: "Question: Where will it work?…" } } });
+send({ type: "live", live: { turn: qturn, status: "Waiting for your answer…" }, approvals: [], questions: [{ id: "q1", toolId: "t", question: "Where will it work?", options: ["Indoor demo", "Outdoor terrain"] }] });
+assert.ok($("#live .question"), "question card shown");
+assert.strictEqual(w.document.querySelectorAll('#live [data-action="answerOption"]').length, 2);
+click([...w.document.querySelectorAll('#live [data-action="answerOption"]')][1]);
+assert.deepStrictEqual(JSON.parse(JSON.stringify(posted.slice(-1)[0])), { type: "answer", id: "q1", text: "Outdoor terrain" });
+const other = $("#qother-q1");
+other.value = "Warehouse floor";
+other.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+assert.deepStrictEqual(JSON.parse(JSON.stringify(posted.slice(-1)[0])), { type: "answer", id: "q1", text: "Warehouse floor" });
+const claim = { id: "C", role: "assistant", content: "It is safe.", engineerName: "LEO", engineerIcon: "🔧", verification: "unverified-claim", tools: [], imageUris: [], timestamp: "" };
+send({ type: "state", state: { ...state, busy: false, live: null, turns: [claim], toolServers: { configured: 2, failed: ["kicad"] } } });
+assert.match($(".badge.warn").textContent, /Claim not backed by a check/);
+click($('[data-action="popover"][data-name="project"]'));
+const menu = $(".popover").textContent;
+assert.ok(/Tool servers \(2\)/.test(menu) && /Not starting: kicad/.test(menu) && /Open in Claude Code/.test(menu) && /Skill tests/.test(menu), "project menu entries");
+click([...w.document.querySelectorAll('[data-action="runCommand"]')].find((b) => b.dataset.cmd === "urdt-pd.manageToolServers"));
+assert.deepStrictEqual(JSON.parse(JSON.stringify(posted.slice(-1)[0])), { type: "runCommand", command: "urdt-pd.manageToolServers" });
+
 assert.deepStrictEqual(errors, [], "no script errors");
 console.log("webview smoke test passed (" + posted.length + " messages posted)");

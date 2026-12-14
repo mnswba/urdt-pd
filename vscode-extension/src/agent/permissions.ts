@@ -1,6 +1,6 @@
 import * as crypto from "crypto";
 import * as vscode from "vscode";
-import { ApprovalOutcome, PendingApproval, PermissionMode, ToolCategory } from "../types";
+import { ApprovalOutcome, PendingApproval, PendingQuestion, PermissionMode, ToolCategory } from "../types";
 import { getPref } from "../prefs";
 
 export type Decision = "once" | "session" | "deny";
@@ -16,7 +16,7 @@ export interface ApprovalRequest {
 }
 
 /** Categories that act on the PC and are refused outright in an untrusted (Restricted Mode) workspace. */
-const NEEDS_TRUST = new Set<ToolCategory>(["command", "app", "computer", "file-write"]);
+const NEEDS_TRUST = new Set<ToolCategory>(["command", "app", "computer", "file-write", "external"]);
 
 export function getPermissionMode(): PermissionMode {
   const raw = getPref<string>("permissionMode", "ask");
@@ -31,11 +31,36 @@ export function getPermissionMode(): PermissionMode {
 export class PermissionBroker {
   private readonly sessionAllowed = new Set<ToolCategory>();
   private readonly pending = new Map<string, { req: PendingApproval; resolve: (d: Decision) => void }>();
+  private readonly questions = new Map<string, { q: PendingQuestion; resolve: (answer: string) => void }>();
 
   constructor(private readonly onChange: () => void) {}
 
   public get pendingList(): PendingApproval[] {
     return [...this.pending.values()].map((p) => p.req);
+  }
+
+  public get pendingQuestions(): PendingQuestion[] {
+    return [...this.questions.values()].map((x) => x.q);
+  }
+
+  /** Shows a multiple-choice question card and waits for the user's answer. */
+  public async askQuestion(toolId: string, question: string, options: string[]): Promise<string> {
+    const id = crypto.randomBytes(6).toString("hex");
+    const answer = await new Promise<string>((resolve) => {
+      this.questions.set(id, { q: { id, toolId, question, options }, resolve });
+      this.onChange();
+    });
+    return answer;
+  }
+
+  public answer(id: string, text: string): void {
+    const q = this.questions.get(id);
+    if (!q) {
+      return;
+    }
+    this.questions.delete(id);
+    q.resolve(text.trim() || "(no answer)");
+    this.onChange();
   }
 
   public resetSession(): void {
@@ -48,6 +73,10 @@ export class PermissionBroker {
       p.resolve("deny");
     }
     this.pending.clear();
+    for (const [, q] of this.questions) {
+      q.resolve("(the user stopped before answering)");
+    }
+    this.questions.clear();
     this.onChange();
   }
 
@@ -98,6 +127,8 @@ export class PermissionBroker {
       case "handoff":
       case "web":
       case "image":
+      case "ask":
+      case "review":
         return true;
       case "file-read":
         return req.insideWorkspace === true || mode === "bypass";
@@ -108,5 +139,25 @@ export class PermissionBroker {
       default:
         return mode === "bypass";
     }
+  }
+}
+
+/**
+ * For benchmark runs, skill tests and independent reviewers: read-only tools run, anything that
+ * changes the PC is refused, and questions get a fixed reply so the run never waits for a person.
+ */
+export class ReadOnlyBroker extends PermissionBroker {
+  private static readonly SAFE = new Set<ToolCategory>(["solver", "search", "memory-read", "web", "handoff", "file-read", "ask", "review"]);
+  constructor() {
+    super(() => undefined);
+  }
+  public async check(req: ApprovalRequest): Promise<{ outcome: ApprovalOutcome; reason?: string }> {
+    if (req.category === "file-read" && req.insideWorkspace === false) {
+      return { outcome: "denied", reason: "Only project files can be read in this mode." };
+    }
+    return ReadOnlyBroker.SAFE.has(req.category) ? { outcome: "auto" } : { outcome: "denied", reason: "Not available in a test or review run (read-only)." };
+  }
+  public async askQuestion(): Promise<string> {
+    return "(no user is available in this run: state your assumption and continue)";
   }
 }

@@ -243,3 +243,9 @@ textarea#input {
 .section-title { font-weight: 600; margin-bottom: 2px; }
 .tool-key { margin-top: 6px; }
 .tk-label { font-size: 0.88em; min-width: 78px; color: var(--muted); }
+
+/* question cards (intake grill) */
+.question { margin: 6px 0; border: 1px solid var(--vscode-focusBorder); border-radius: var(--radius); padding: 8px; background: color-mix(in srgb, var(--vscode-focusBorder) 8%, transparent); }
+.q-title { font-weight: 600; margin-bottom: 6px; }
+.q-options { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.q-options button { text-align: left; }

@@ -339,10 +339,16 @@ export function summarizeServerResult(block: ClaudeOut | undefined): { output: s
   return { output: JSON.stringify(c ?? {}).slice(0, 1500), ok: true };
 }
 
+/** "console" = Anthropic Console browser sign-in (`ant auth login`); the SDK finds the credential itself. */
+export function anthropicUsesConsoleLogin(): boolean {
+  return getPref<string>("anthropicAuth", "apiKey") === "console";
+}
+
 async function streamAnthropic(req: StreamRequest, watch: IdleWatch): Promise<ModelResult> {
-  const key = await requireKey(req);
+  const consoleLogin = anthropicUsesConsoleLogin() && !(await req.auth.getApiKey("anthropic"));
+  const key = consoleLogin ? "" : await requireKey(req);
   const model = modelFor(req);
-  const client = new Anthropic({ apiKey: key, maxRetries: 2 });
+  const client = consoleLogin ? new Anthropic({ maxRetries: 2 }) : new Anthropic({ apiKey: key, maxRetries: 2 });
   const effort = cfg().get<string>("claudeEffort", "high");
   const fallback = CLAUDE_FALLBACK_RE.test(model);
   const webOn = getPref<string>("webSearch", "on") !== "off";
@@ -417,6 +423,9 @@ async function streamAnthropic(req: StreamRequest, watch: IdleWatch): Promise<Mo
   } catch (err) {
     if (err instanceof Anthropic.APIError && typeof err.status === "number") {
       throw new Error(`Claude API error ${err.status}: ${err.message}`);
+    }
+    if (consoleLogin && err instanceof Error && /credential|api key|auth/i.test(err.message)) {
+      throw new Error("Anthropic Console sign-in not found. Run `ant auth login` in a terminal (or save an API key instead).");
     }
     throw err;
   }

@@ -5,6 +5,9 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { DiffPreviewProvider, importImage, mimeForImage } from "./agent/tools";
 import { runBenchmark } from "./agent/benchmark";
+import { runSkillTests } from "./agent/skilltests";
+import { runInstaller } from "./integrations";
+import { McpHub, readServerConfigs } from "./mcp/hub";
 import { runAgentTurn, TurnDeps } from "./agent/engine";
 import { LessonStore } from "./agent/lessons";
 import { Decision, getPermissionMode, PermissionBroker } from "./agent/permissions";
@@ -12,7 +15,7 @@ import { routeMessage } from "./agent/router";
 import { newId, SessionStore, titleFrom } from "./agent/sessions";
 import { activeEditorAttachment, formatAttachmentsForPrompt, pickFileAttachments, pickFolderAttachment } from "./attachments";
 import { AuthManager, isProviderId } from "./authManager";
-import { detectModels, StoppedError, testConnection } from "./llm/providers";
+import { anthropicUsesConsoleLogin, detectModels, StoppedError, testConnection } from "./llm/providers";
 import { ImageData } from "./llm/types";
 import { McpBridge } from "./mcpBridge";
 import { isGate2Passed } from "./writeGuards";
@@ -33,6 +36,7 @@ interface PendingImage extends ImageData {
 export interface ChatViewDeps {
   auth: AuthManager;
   mcp: McpBridge;
+  hub: McpHub;
 }
 
 function relativeTime(iso: string): string {
@@ -256,6 +260,10 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
     return vscode.workspace.getConfiguration("urdt-pd").get<boolean>("learning", true) !== false;
   }
 
+  public async runSkillTests(): Promise<void> {
+    await runSkillTests(this.context, { auth: this.deps.auth, mcp: this.deps.mcp, lessons: this.learningOn() ? this.lessons : undefined, imagesDir: this.imagesDir });
+  }
+
   public async runBenchmark(): Promise<void> {
     await runBenchmark(this.context, { auth: this.deps.auth, mcp: this.deps.mcp, lessons: this.learningOn() ? this.lessons : undefined, imagesDir: this.imagesDir });
   }
@@ -392,6 +400,7 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
       live: this.live ? { turn: this.viewTurn(this.live.turn), status: this.live.status } : null,
       busy: this.busy,
       approvals: this.broker.pendingList,
+      questions: this.broker.pendingQuestions,
       attachments: [
         ...this.attachments.map((a) => ({ id: a.id, kind: a.kind, label: a.label, detail: a.detail })),
         ...this.images.map((i) => ({ id: i.id, kind: "image", label: i.label, detail: i.path, uri: this.uri(i.path) })),
@@ -403,6 +412,8 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
       pinned: this.context.workspaceState.get<string | null>(PINNED_KEY, null),
       permissionMode: getPermissionMode(),
       learning: { on: this.learningOn(), count: this.lessons.list().length },
+      anthropicConsole: anthropicUsesConsoleLogin(),
+      toolServers: { configured: Object.keys(readServerConfigs()).length, failed: Object.keys(this.deps.hub.failureReport()) },
       toolsConfig: {
         webSearch: getPref<string>("webSearch", "on"),
         imageProvider: getPref<string>("imageProvider", "auto"),
@@ -423,6 +434,7 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
       type: "live",
       live: this.live ? { turn: this.viewTurn(this.live.turn), status: this.live.status } : null,
       approvals: this.broker.pendingList,
+      questions: this.broker.pendingQuestions,
     });
   }
 
@@ -443,6 +455,9 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
           return;
         case "stop":
           this.stop();
+          return;
+        case "answer":
+          this.broker.answer(String(msg.id || ""), String(msg.text || ""));
           return;
         case "approval":
           this.broker.resolve(String(msg.id || ""), (["once", "session", "deny"].includes(String(msg.decision)) ? msg.decision : "deny") as Decision);
@@ -514,7 +529,18 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
           return;
         }
         case "runCommand":
-          if (["urdt-pd.reviewLessons", "urdt-pd.runBenchmark", "urdt-pd.runEvals"].includes(String(msg.command))) {
+          if (
+            [
+              "urdt-pd.reviewLessons",
+              "urdt-pd.runBenchmark",
+              "urdt-pd.runEvals",
+              "urdt-pd.runSkillTests",
+              "urdt-pd.manageToolServers",
+              "urdt-pd.setupAiTools",
+              "urdt-pd.openInClaudeCode",
+              "urdt-pd.anthropicConsoleLogin",
+            ].includes(String(msg.command))
+          ) {
             await vscode.commands.executeCommand(String(msg.command));
           }
           return;
@@ -570,6 +596,7 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
         case "initWorkspace": {
           const ok = await initializeWorkspace(this.context.extensionUri);
           if (ok) {
+            await runInstaller(this.context.extensionPath, ["claude", "copilot"]);
             this.deps.mcp.restart();
           }
           break;
@@ -733,6 +760,7 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
       preview: this.preview,
       imagesDir: this.imagesDir,
       lessons: this.learningOn() ? this.lessons : undefined,
+      hub: this.deps.hub,
     };
     try {
       const turn = await runAgentTurn(deps, {

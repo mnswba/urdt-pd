@@ -240,6 +240,9 @@ export type ToolCategory =
   | "computer"
   | "web"
   | "image"
+  | "external"
+  | "ask"
+  | "review"
   | "handoff";
 
 export type ApprovalOutcome = "auto" | "once" | "session" | "denied" | "blocked";
@@ -274,7 +277,15 @@ export interface PendingApproval {
 /** Ordered pieces of an assistant reply: prose interleaved with the tools that ran between it. */
 export type TurnSegment = { kind: "text"; text: string } | { kind: "tool"; toolId: string };
 
-export type VerificationState = "solver" | "unchecked-numbers" | "none";
+export type VerificationState = "solver" | "unverified-claim" | "unchecked-numbers" | "none";
+
+/** A multiple-choice question an engineer asks the user (intake grill), shown as a card in the chat. */
+export interface PendingQuestion {
+  id: string;
+  toolId: string;
+  question: string;
+  options: string[];
+}
 
 export interface RouteInfo {
   engineer: string;

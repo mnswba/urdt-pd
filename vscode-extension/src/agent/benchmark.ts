@@ -3,11 +3,11 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { AuthManager } from "../authManager";
 import { McpBridge } from "../mcpBridge";
-import { ChatSession, ChatTurn, PROVIDERS, ToolCategory } from "../types";
+import { ChatSession, ChatTurn, PROVIDERS } from "../types";
 import { getPrimaryWorkspaceRoot } from "../workspaceReader";
 import { runAgentTurn } from "./engine";
 import { LessonStore } from "./lessons";
-import { ApprovalRequest, PermissionBroker } from "./permissions";
+import { ReadOnlyBroker } from "./permissions";
 import { routeMessage } from "./router";
 import { newId } from "./sessions";
 import { DiffPreviewProvider } from "./tools";
@@ -40,17 +40,6 @@ export interface ProblemResult {
   usedCalculator: boolean;
   seconds: number;
   error?: string;
-}
-
-/** Only read-only tools run during a benchmark; anything that changes the PC is refused. */
-class BenchmarkBroker extends PermissionBroker {
-  private static readonly SAFE = new Set<ToolCategory>(["solver", "search", "memory-read", "web", "handoff"]);
-  constructor() {
-    super(() => undefined);
-  }
-  public async check(req: ApprovalRequest): Promise<{ outcome: "auto" | "denied"; reason?: string }> {
-    return BenchmarkBroker.SAFE.has(req.category) ? { outcome: "auto" } : { outcome: "denied", reason: "Not available during the accuracy benchmark." };
-  }
 }
 
 export function parseAnswer(text: string): number | null {
@@ -168,7 +157,7 @@ export async function runBenchmark(
   }
 
   const results: ProblemResult[] = [];
-  const broker = new BenchmarkBroker();
+  const broker = new ReadOnlyBroker();
   const preview = new DiffPreviewProvider();
   await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title: "URDT-PD accuracy benchmark", cancellable: true },

@@ -18,6 +18,8 @@ const ITEMS_TO_BUNDLE = [
   { src: "evals/run_evals.py", dest: "evals/run_evals.py" },
   { src: "evals/accuracy", dest: "evals/accuracy" },
   { src: "evals/test_engcalc.py", dest: "evals/test_engcalc.py" },
+  { src: "evals/skill_tests.json", dest: "evals/skill_tests.json" },
+  { src: "scripts/urdt_install.py", dest: "scripts/urdt_install.py" },
   { src: "CLAUDE.md", dest: "CLAUDE.md" },
   { src: ".github/copilot-instructions.md", dest: ".github/copilot-instructions.md" },
   { src: ".urdt/project_state.json", dest: ".urdt/project_state.json" },
