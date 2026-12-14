@@ -1000,7 +1000,7 @@ test("requirement and change tools have the right permission categories", () => 
 test("process skills exist, are short and are loaded for every engineer", () => {
   for (const n of PROCESS_SKILLS) {
     const f = path.join(EXT_PATH, "..", "skills", n, "SKILL.md");
-    const txt = fs.readFileSync(f, "utf-8");
+    const txt = fs.readFileSync(f, "utf-8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
     assert.ok(txt.startsWith("---\nname: " + n), `${n} frontmatter`);
     assert.ok(/Use when[\s\S]*Do NOT use for[\s\S]*route/.test(txt), `${n} triggers`);
     assert.ok(txt.split("\n").length < 60, `${n} under 60 lines`);
@@ -1046,8 +1046,9 @@ test("find_installed_apps runs (read-only)", async () => {
   const mcp = new McpBridge(EXT_PATH);
   const r = await runTool({ id: "f", name: "find_installed_apps", args: { query: "Visual Studio Code" } }, LOCAL_TOOLS.find((t) => t.name === "find_installed_apps"), ctxFor(ws, new PermissionBroker(() => undefined), mcp));
   mcp.dispose();
+  // The search must run and answer; which apps exist depends on the machine (CI runners have few).
   assert.ok(r.ok, r.text);
-  assert.match(r.text, /Visual Studio Code/i);
+  assert.ok(/Visual Studio Code|No installed application matches/i.test(r.text), r.text);
 });
 
 test("tool specs include the 39 Python tools without workspace_dir", async () => {
@@ -1073,7 +1074,12 @@ test("tool specs include the 39 Python tools without workspace_dir", async () =>
       console.log(`  ✓ ${t.name}`);
     } catch (err) {
       failed++;
-      console.log(`  ✗ ${t.name}\n    ${err instanceof Error ? err.stack || err.message : String(err)}`);
+      const msg = err instanceof Error ? err.stack || err.message : String(err);
+      console.log(`  ✗ ${t.name}\n    ${msg}`);
+      if (process.env.GITHUB_ACTIONS) {
+        // Annotations are readable by anyone on a public repo, unlike raw logs.
+        console.log(`::error title=${t.name.replace(/[:,\n]/g, " ")}::${msg.split("\n").slice(0, 6).join(" | ").replace(/%/g, "%25")}`);
+      }
     }
   }
   console.log(`\n${tests.length - failed}/${tests.length} passed`);

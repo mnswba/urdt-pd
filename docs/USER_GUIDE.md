@@ -4,6 +4,9 @@ URDT-PD is an AI engineering team in the VS Code sidebar. You ask in plain words
 
 ## 1. Install
 
+**Easiest, straight from VS Code:** open the Extensions view (`Ctrl+Shift+X`), search **URDT-PD** (publisher mnswba), click **Install**. Or run `code --install-extension mnswba.urdt-pd`.
+
+
 **From a `.vsix` file**
 1. In VS Code open the Extensions view (`Ctrl+Shift+X`).
 2. Click **…** (top right of the panel) → **Install from VSIX…** and choose `urdt-pd-0.9.0.vsix`.

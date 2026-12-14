@@ -4,7 +4,7 @@
 
 ### An AI engineering team for building physical products
 
-**Eight AI engineers who size the beam, check the battery, write the requirements, review the design and show their work.**
+**Eight complete engineering departments taking your product from scratch to field testing, powered by an AI agent brain.**
 Works in VS Code, Claude Code, GitHub Copilot, Cursor, Codex, Gemini CLI and Antigravity.
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
@@ -70,10 +70,14 @@ You:    I want to build a robot dog.
 
 ## Quick start
 
-### Option 1: VS Code extension (full chat app)
-1. Download the latest `urdt-pd-<version>.vsix` from [Releases](https://github.com/mnswba/urdt-pd/releases), or search **URDT-PD** in the VS Code Marketplace.
-2. In VS Code: **Extensions → … → Install from VSIX…**, then **Developer: Reload Window**.
-3. Open a folder for your product, click the **URDT-PD** icon and connect a model: Claude, OpenAI, Gemini, OpenRouter, local Ollama, or the models already in VS Code (GitHub Copilot).
+### Option 1: VS Code extension (full chat app), easiest
+**Install it directly inside VS Code; no download needed:**
+1. Open VS Code and the **Extensions** view (`Ctrl+Shift+X`, or `Cmd+Shift+X` on Mac).
+2. Search for **URDT-PD** (publisher **mnswba**) and click **Install**.
+   Or run `code --install-extension mnswba.urdt-pd`, or open the [Marketplace page](https://marketplace.visualstudio.com/items?itemName=mnswba.urdt-pd).
+3. Click the **URDT-PD** icon in the Activity Bar, open a folder for your product, and connect a model: Claude, OpenAI, Gemini, OpenRouter, local Ollama, or the models already in VS Code (GitHub Copilot).
+
+Prefer a file? Download `urdt-pd-<version>.vsix` from [Releases](https://github.com/mnswba/urdt-pd/releases), then **Extensions → … → Install from VSIX…** and **Developer: Reload Window**.
 
 Requirements: VS Code 1.99+ and Python 3.10+. For PDF search in your library: `pip install pypdf`.
 
