@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/media/urdt-icon.png" alt="URDT-PD logo: a 3D gear with URDT" width="180">
+
 # URDT-PD
 
 ### An AI engineering team for building physical products
