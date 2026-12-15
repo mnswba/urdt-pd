@@ -8,7 +8,7 @@
 Works in VS Code, Claude Code, GitHub Copilot, Cursor, Codex, Gemini CLI and Antigravity.
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
-![Extension 0.9.1](https://img.shields.io/badge/VS%20Code%20extension-0.9.1-007ACC.svg)
+![Extension 0.9.2](https://img.shields.io/badge/VS%20Code%20extension-0.9.2-007ACC.svg)
 ![39 engineering tools](https://img.shields.io/badge/engineering%20tools-39-2ea44f.svg)
 ![Tests](https://img.shields.io/badge/tests-48%20%2B%208%20evals-2ea44f.svg)
 
@@ -147,7 +147,7 @@ flowchart LR
 | **Intake interview** | For vague ideas: one multiple-choice question at a time until mission, limits and success criteria are settled |
 | **Design review** | 2–4 independent reviewer agents in parallel; findings as BLOCKER / MAJOR / MINOR and a GO / NO-GO verdict |
 | **Your real tools** | Connect MCP tool servers for KiCad (ERC/DRC, SPICE), build123d or FreeCAD (3D models, measurements, STEP/STL), parts search or anything else |
-| **Your PC** | Read and write files, run scripts (for example to generate a PowerPoint, a chart or a CAD model), open installed software, take screenshots and control mouse and keyboard. Every action needs your approval |
+| **Your PC** | Read and write files, run scripts (for example to generate a PowerPoint, a chart or a CAD model), open installed software, take screenshots and control mouse and keyboard. Actions ask for approval unless you choose **Always allow** or **Full access** |
 | **Images** | Generated pictures (with an OpenAI or Gemini key), charts and renders shown in the chat; click to enlarge |
 | **Memory and learning** | Project state and decision log; your corrections become lessons used in related questions |
 

@@ -145,7 +145,7 @@
   const MODES = {
     ask: { label: "🛡️ Ask first", sub: "Ask before changing files, running commands or using the screen, mouse and keyboard" },
     acceptEdits: { label: "✏️ Auto-edit", sub: "Edit files in the project folder without asking; ask for everything else" },
-    bypass: { label: "⚡ Bypass", sub: "Never ask. Only when you are watching" },
+    bypass: { label: "⚡ Full access", sub: "Never ask: create and edit files anywhere, run commands and scripts, open apps, use screen, mouse and keyboard" },
   };
   function engineerByName(name) {
     return (S.engineers || []).find(function (e) { return e.name === name; });
@@ -181,6 +181,7 @@
       (ap.diffId ? '<button type="button" class="btn" data-action="openDiff" data-id="' + esc(ap.diffId) + '">View diff</button>' : "") +
       '<button type="button" class="btn-primary" data-action="approve" data-id="' + esc(ap.id) + '" data-decision="once">Allow</button>' +
       '<button type="button" class="btn-secondary" data-action="approve" data-id="' + esc(ap.id) + '" data-decision="session">Allow for this session</button>' +
+      '<button type="button" class="btn-secondary" data-action="approve" data-id="' + esc(ap.id) + '" data-decision="always" title="Never ask again for this kind of action (undo it in the permission menu under the chat box)">Always allow</button>' +
       '<button type="button" class="btn" data-action="approve" data-id="' + esc(ap.id) + '" data-decision="deny">Deny</button>' +
       "</div></div>";
   }
@@ -376,7 +377,10 @@
     } else if (ui.popover === "mode") {
       inner = '<div class="pop-title">Before acting on your PC</div>' + Object.keys(MODES).map(function (k) {
         return item("setMode", MODES[k].label, MODES[k].sub, { mode: k }, S.permissionMode === k);
-      }).join("");
+      }).join("") +
+        (S.alwaysAllowed && S.alwaysAllowed.length
+          ? '<div class="menu-sep"></div>' + item("clearAlwaysAllowed", "↺ Ask again for everything", "Always allowed now: " + S.alwaysAllowed.join(", "), {})
+          : "");
     } else if (ui.popover === "project") {
       const p = S.project;
       inner = '<div class="pop-title">' + esc(p.initialized ? p.name : "Project") + "</div>" +
@@ -631,6 +635,7 @@
     openProjectFile: function (b) { ui.popover = ""; render(); post({ type: "openProjectFile", kind: b.getAttribute("data-kind") }); },
     runEvals: function () { ui.popover = ""; render(); post({ type: "runEvals" }); },
     initWorkspace: function () { ui.popover = ""; render(); post({ type: "initWorkspace" }); },
+    clearAlwaysAllowed: function () { ui.popover = ""; render(); post({ type: "clearAlwaysAllowed" }); },
     showWelcome: function () { ui.popover = ""; ui.modal = "welcome1"; render(); },
     answerOption: function (b) {
       b.disabled = true;

@@ -2,7 +2,7 @@
   "name": "urdt-pd",
   "displayName": "URDT-PD",
   "description": "United Research Design Team · Product Development: an AI engineering team for hardware products. The engineer who owns your question answers, with verified calculators, your reference library, research papers and ranked sources; requirements and engineering change packages; intake interviews; independent design reviews; external tool servers (KiCad, CAD, parts search); accuracy benchmark, skill tests and learning. Works in its own chat or in Claude Code, Copilot, Cursor, Codex, Gemini CLI and Antigravity.",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "publisher": "mnswba",
   "icon": "media/icon.png",
   "engines": {
@@ -290,12 +290,12 @@
             "bypass"
           ],
           "enumDescriptions": [
-            "Ask before writing files, running commands, taking screenshots or using the mouse and keyboard (recommended)",
-            "Write files inside the project folder without asking; still ask for everything else",
-            "Never ask (only when you are watching: the engineers can change files and control your PC freely)"
+            "Ask first: ask before writing files, running commands, taking screenshots or using the mouse and keyboard (recommended)",
+            "Auto-edit: create and edit files inside the project folder without asking; still ask for commands, apps, screen and outside files",
+            "Full access: never ask. The engineers can change files anywhere, run commands and scripts, open apps and use the screen, mouse and keyboard"
           ],
           "default": "ask",
-          "description": "When the engineers must ask before acting on your PC."
+          "description": "When the engineers must ask before acting on your PC. 'bypass' is shown as Full access. Single kinds of action can also be set to 'Always allow' from an approval card."
         },
         "urdt-pd.claudeEffort": {
           "type": "string",

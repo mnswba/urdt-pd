@@ -50,7 +50,7 @@ Still check safety-critical, regulated or costly decisions with a qualified engi
 ## The chat view
 - **Title bar:** 🔖 bookmark this session, 🕘 session history (search, rename, delete, bookmarks listed first), ＋ new session.
 - **Under the chat box:** `+` to attach files, folders, the current editor or images; 👥 who answers (Auto or a pinned engineer); the AI model; and the permission mode.
-- **Permission modes:** 🛡️ *Ask first* (default), ✏️ *Auto-edit* (file edits inside the project folder without asking), ⚡ *Bypass* (never asks; only when you are watching).
+- **Permission modes:** 🛡️ *Ask first* (default), ✏️ *Auto-edit* (file edits inside the project folder without asking; still asks for commands), ⚡ **Full access** (never asks). Approval cards also offer **Always allow** for one kind of action (for example running commands), which lasts until you choose *Ask again for everything*.
 - **Project line:** project name, phase and the Gate 2 lock. Click it to open project memory, the decision log and tickets, or to run the verifiers.
 - **Stop:** press **Esc** or the ■ button at any time.
 

@@ -91,6 +91,7 @@ assert.strictEqual($("#live-status").textContent, "Run: python build.py…");
 assert.strictEqual($("#input").value, "draft text", "draft survives live updates");
 click([...w.document.querySelectorAll('[data-action="approve"]')].find((b) => b.dataset.decision === "session"));
 assert.deepStrictEqual(JSON.parse(JSON.stringify(posted.slice(-1)[0])), { type: "approval", id: "ap1", decision: "session" });
+assert.ok([...w.document.querySelectorAll('[data-action="approve"]')].some((b) => b.dataset.decision === "always"), "Always allow button");
 click($('[data-action="openDiff"]'));
 assert.deepStrictEqual(JSON.parse(JSON.stringify(posted.slice(-1)[0])), { type: "openDiff", diffId: "d1" });
 $("#input").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));

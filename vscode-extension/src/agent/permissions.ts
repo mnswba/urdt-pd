@@ -3,7 +3,21 @@ import * as vscode from "vscode";
 import { ApprovalOutcome, PendingApproval, PendingQuestion, PermissionMode, ToolCategory } from "../types";
 import { getPref } from "../prefs";
 
-export type Decision = "once" | "session" | "deny";
+export type Decision = "once" | "session" | "always" | "deny";
+
+const ALWAYS_KEY = "urdt-pd.alwaysAllowed";
+
+/** Human names for the kinds of action, used in the "Always allow" list. */
+export const CATEGORY_NAMES: Partial<Record<ToolCategory, string>> = {
+  "file-read": "reading files outside the project",
+  "file-write": "creating and editing files",
+  command: "running commands and scripts",
+  app: "opening applications",
+  screen: "taking screenshots",
+  computer: "using the mouse and keyboard",
+  external: "using connected tool servers",
+  "memory-write": "saving to project memory",
+};
 
 export interface ApprovalRequest {
   toolId: string;
@@ -33,7 +47,17 @@ export class PermissionBroker {
   private readonly pending = new Map<string, { req: PendingApproval; resolve: (d: Decision) => void }>();
   private readonly questions = new Map<string, { q: PendingQuestion; resolve: (answer: string) => void }>();
 
-  constructor(private readonly onChange: () => void) {}
+  /** `store` (optional) remembers "Always allow" choices across sessions and restarts. */
+  constructor(private readonly onChange: () => void, private readonly store?: vscode.Memento) {}
+
+  public alwaysAllowed(): ToolCategory[] {
+    return this.store?.get<ToolCategory[]>(ALWAYS_KEY, []) || [];
+  }
+
+  public async clearAlwaysAllowed(): Promise<void> {
+    await this.store?.update(ALWAYS_KEY, []);
+    this.onChange();
+  }
 
   public get pendingList(): PendingApproval[] {
     return [...this.pending.values()].map((p) => p.req);
@@ -86,8 +110,11 @@ export class PermissionBroker {
       return;
     }
     this.pending.delete(id);
-    if (decision === "session") {
+    if (decision === "session" || decision === "always") {
       this.sessionAllowed.add(p.req.category);
+    }
+    if (decision === "always" && this.store) {
+      void this.store.update(ALWAYS_KEY, [...new Set([...this.alwaysAllowed(), p.req.category])]);
     }
     p.resolve(decision);
     this.onChange();
@@ -101,7 +128,7 @@ export class PermissionBroker {
     if (this.isAutoAllowed(req)) {
       return { outcome: "auto" };
     }
-    if (this.sessionAllowed.has(req.category)) {
+    if (this.sessionAllowed.has(req.category) || this.alwaysAllowed().includes(req.category)) {
       return { outcome: "session" };
     }
     const id = crypto.randomBytes(6).toString("hex");
@@ -115,7 +142,7 @@ export class PermissionBroker {
     if (decision === "deny") {
       return { outcome: "denied", reason: "The user declined this action." };
     }
-    return { outcome: decision };
+    return { outcome: decision === "always" ? "session" : decision };
   }
 
   private isAutoAllowed(req: ApprovalRequest): boolean {

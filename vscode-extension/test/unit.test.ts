@@ -1037,6 +1037,37 @@ test("demo fixes: tool-log lines are removed; memory is not saved outside a URDT
   assert.ok(!fs.existsSync(path.join(ws, ".urdt")), "no project memory created");
 });
 
+test("permissions: Always allow is remembered across sessions; Full access never asks", async () => {
+  stub.__config.permissionMode = "acceptEdits";
+  const store = memento();
+  let broker!: PermissionBroker;
+  let asked = 0;
+  broker = new PermissionBroker(() => {
+    const p = broker.pendingList[0];
+    if (p) {
+      asked++;
+      setTimeout(() => broker.resolve(p.id, "always"), 0);
+    }
+  }, store);
+  const req = { toolId: "t", category: "command" as const, title: "Run: python x.py", detail: "" };
+  assert.strictEqual((await broker.check(req)).outcome, "session");
+  broker.resetSession();
+  let again!: PermissionBroker;
+  again = new PermissionBroker(() => assert.ok(!again.pendingList.length, "must not ask again"), store);
+  assert.strictEqual((await again.check(req)).outcome, "session", "remembered in a new session");
+  assert.strictEqual(asked, 1);
+  assert.deepStrictEqual(again.alwaysAllowed(), ["command"]);
+  await again.clearAlwaysAllowed();
+  assert.deepStrictEqual(again.alwaysAllowed(), []);
+  stub.__config.permissionMode = "bypass";
+  let full!: PermissionBroker;
+  full = new PermissionBroker(() => assert.ok(!full.pendingList.length, "full access must not ask"));
+  for (const category of ["command", "app", "screen", "computer", "file-write", "external"] as const) {
+    assert.strictEqual((await full.check({ toolId: "x", category, title: "", detail: "" })).outcome, "auto");
+  }
+  stub.__config.permissionMode = "ask";
+});
+
 test("PowerShell helper scripts parse without errors (not executed)", async () => {
   if (process.platform !== "win32") {
     return;

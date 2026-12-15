@@ -10,7 +10,7 @@ import { runInstaller } from "./integrations";
 import { McpHub, readServerConfigs } from "./mcp/hub";
 import { runAgentTurn, TurnDeps } from "./agent/engine";
 import { LessonStore } from "./agent/lessons";
-import { Decision, getPermissionMode, PermissionBroker } from "./agent/permissions";
+import { CATEGORY_NAMES, Decision, getPermissionMode, PermissionBroker } from "./agent/permissions";
 import { routeMessage } from "./agent/router";
 import { newId, SessionStore, titleFrom } from "./agent/sessions";
 import { activeEditorAttachment, formatAttachmentsForPrompt, pickFileAttachments, pickFolderAttachment } from "./attachments";
@@ -82,7 +82,7 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
     this.store = new SessionStore(context.workspaceState);
     const cur = this.store.currentId();
     this.session = (cur && this.store.get(cur)) || this.store.create();
-    this.broker = new PermissionBroker(() => this.postLive());
+    this.broker = new PermissionBroker(() => this.postLive(), context.globalState);
     const base = (context.storageUri ?? context.globalStorageUri).fsPath;
     this.imagesDir = path.join(base, "images");
     fs.mkdirSync(this.imagesDir, { recursive: true });
@@ -411,6 +411,7 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
       engineers: ENGINEERS,
       pinned: this.context.workspaceState.get<string | null>(PINNED_KEY, null),
       permissionMode: getPermissionMode(),
+      alwaysAllowed: this.broker.alwaysAllowed().map((c) => CATEGORY_NAMES[c] || c),
       learning: { on: this.learningOn(), count: this.lessons.list().length },
       anthropicConsole: anthropicUsesConsoleLogin(),
       toolServers: { configured: Object.keys(readServerConfigs()).length, failed: Object.keys(this.deps.hub.failureReport()) },
@@ -460,7 +461,7 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
           this.broker.answer(String(msg.id || ""), String(msg.text || ""));
           return;
         case "approval":
-          this.broker.resolve(String(msg.id || ""), (["once", "session", "deny"].includes(String(msg.decision)) ? msg.decision : "deny") as Decision);
+          this.broker.resolve(String(msg.id || ""), (["once", "session", "always", "deny"].includes(String(msg.decision)) ? msg.decision : "deny") as Decision);
           return;
         case "openDiff":
           await this.preview.open(String(msg.diffId || ""));
@@ -487,17 +488,20 @@ export class UrdtChatViewProvider implements vscode.WebviewViewProvider, vscode.
           const mode = String(msg.mode) as PermissionMode;
           if (mode === "bypass") {
             const ok = await vscode.window.showWarningMessage(
-              "Bypass mode lets the engineers write files, run commands and control your mouse and keyboard without asking. Use it only when you are watching.",
+              "Full access lets the engineers create and edit files anywhere, run commands and scripts, open applications and use your screen, mouse and keyboard without asking. Use it in folders and on a PC you are happy for them to change.",
               { modal: true },
-              "Enable bypass"
+              "Turn on full access"
             );
-            if (ok !== "Enable bypass") {
+            if (ok !== "Turn on full access") {
               break;
             }
           }
           await setPref("permissionMode", mode);
           break;
         }
+        case "clearAlwaysAllowed":
+          await this.broker.clearAlwaysAllowed();
+          break;
         case "newSession":
           this.newSession();
           return;

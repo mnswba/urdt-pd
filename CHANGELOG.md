@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+- New icon: 3D gear with URDT (Marketplace, plugin) and a matching gear in the Activity Bar.
+- "Bypass" is now called **Full access** (never asks), with clearer descriptions of all three modes.
+- Approval cards have **Always allow**: one kind of action (e.g. running commands) stops asking, also after a restart; undo with *Ask again for everything* in the permission menu.
+
 ## 0.9.1
 - New product ideas ("I want to build…") always go to ROBIN's intake, even mid-conversation.
 - Internal "[Tool log …]" lines are no longer echoed in replies.
